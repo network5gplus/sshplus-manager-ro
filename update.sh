@@ -14,7 +14,7 @@ chmod 777 /run/sshplus_conn
 grep -qxF '/bin/false' /etc/shells || echo '/bin/false' >> /etc/shells
 grep -qxF '/usr/sbin/nologin' /etc/shells || echo '/usr/sbin/nologin' >> /etc/shells
 sed -i 's/PasswordAuthentication no/PasswordAuthentication yes/g' /etc/ssh/sshd_config /etc/ssh/sshd_config.d/*.conf 2>/dev/null || true
-echo "PasswordAuthentication yes" > /etc/ssh/sshd_config.d/99-allow-password.conf
+printf "PasswordAuthentication yes\nTCPKeepAlive yes\nClientAliveInterval 30\nClientAliveCountMax 120\n" > /etc/ssh/sshd_config.d/99-allow-password.conf
 systemctl restart ssh 2>/dev/null || systemctl restart sshd 2>/dev/null || true
 touch /etc/SSHPlus/users_data.db /etc/SSHPlus/traffic.db
 mkdir -p '/etc/SSHPlus'
@@ -97,7 +97,7 @@ RestartSec=3
 WantedBy=multi-user.target
 SVC2
 if [[ -f /etc/stunnel/stunnel.pem ]]; then
-    [[ ! -f /etc/stunnel/stunnel.conf ]] && printf "pid = /var/run/stunnel.pid\ncert = /etc/stunnel/stunnel.pem\nclient = no\n[https]\naccept = 443\nconnect = 127.0.0.1:8081\n" > /etc/stunnel/stunnel.conf
+    printf "pid = /var/run/stunnel.pid\ncert = /etc/stunnel/stunnel.pem\nclient = no\n[https]\naccept = 443\nTIMEOUTidle = 3600\nconnect = 127.0.0.1:8081\n" > /etc/stunnel/stunnel.conf
     killall -9 stunnel4 2>/dev/null || true
     /usr/bin/stunnel4 /etc/stunnel/stunnel.conf 2>/dev/null || true
 fi
@@ -123,5 +123,7 @@ if [[ ! -f /etc/systemd/system/badvpn-udpgw.service ]]; then
     systemctl daemon-reload
 fi
 systemctl daemon-reload
+sed -i "s/BUFLEN, TIMEOUT = .*/BUFLEN, TIMEOUT = '0.0.0.0', 80, 16384, 1800/" /etc/SSHPlus/wsproxy.py 2>/dev/null || true
+systemctl restart ws-proxy-80 ws-dispatcher 2>/dev/null || true
 systemctl enable --now ws-proxy-80 ws-dispatcher
 echo "ACTUALIZARE COMPLETA! Tasteaza: menu"

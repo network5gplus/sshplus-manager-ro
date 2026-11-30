@@ -16,7 +16,7 @@ chmod 777 /run/sshplus_conn
 grep -qxF '/bin/false' /etc/shells || echo '/bin/false' >> /etc/shells
 grep -qxF '/usr/sbin/nologin' /etc/shells || echo '/usr/sbin/nologin' >> /etc/shells
 sed -i 's/PasswordAuthentication no/PasswordAuthentication yes/g' /etc/ssh/sshd_config /etc/ssh/sshd_config.d/*.conf 2>/dev/null || true
-echo "PasswordAuthentication yes" > /etc/ssh/sshd_config.d/99-allow-password.conf
+printf "PasswordAuthentication yes\nTCPKeepAlive yes\nClientAliveInterval 30\nClientAliveCountMax 120\n" > /etc/ssh/sshd_config.d/99-allow-password.conf
 systemctl restart ssh 2>/dev/null || systemctl restart sshd 2>/dev/null || true
 if [[ ! -f /usr/local/bin/badvpn-udpgw ]]; then
     git clone --depth 1 https://github.com /tmp/badvpn 2>/dev/null || true
@@ -88,7 +88,7 @@ fuser -k 80/tcp 8080/tcp 8081/tcp 2>/dev/null || true
 certbot certonly --standalone -d "$DOMAIN" --non-interactive --agree-tos -m "$EMAIL"
 cat "/etc/letsencrypt/live/${DOMAIN}/fullchain.pem" "/etc/letsencrypt/live/${DOMAIN}/privkey.pem" > /etc/stunnel/stunnel.pem
 chmod 600 /etc/stunnel/stunnel.pem
-printf "pid = /var/run/stunnel.pid\ncert = /etc/stunnel/stunnel.pem\nclient = no\n[https]\naccept = 443\nconnect = 127.0.0.1:8081\n" > /etc/stunnel/stunnel.conf
+printf "pid = /var/run/stunnel.pid\ncert = /etc/stunnel/stunnel.pem\nclient = no\n[https]\naccept = 443\nTIMEOUTidle = 3600\nconnect = 127.0.0.1:8081\n" > /etc/stunnel/stunnel.conf
 sed -i 's/ENABLED=0/ENABLED=1/g' /etc/default/stunnel4 2>/dev/null || true
 printf "#!/bin/bash\ncat /etc/letsencrypt/live/${DOMAIN}/fullchain.pem /etc/letsencrypt/live/${DOMAIN}/privkey.pem > /etc/stunnel/stunnel.pem\nchmod 600 /etc/stunnel/stunnel.pem\nkillall -9 stunnel4 2>/dev/null || true\n/usr/bin/stunnel4 /etc/stunnel/stunnel.conf\nsystemctl start ws-proxy-80\n" > /etc/letsencrypt/renewal-hooks/post/restart-services.sh
 chmod +x /etc/letsencrypt/renewal-hooks/post/restart-services.sh
@@ -98,6 +98,7 @@ printf "[Unit]\nDescription=BadVPN 7300\nAfter=network.target\n[Service]\nExecSt
 killall -9 stunnel4 2>/dev/null || true
 /usr/bin/stunnel4 /etc/stunnel/stunnel.conf
 (crontab -l 2>/dev/null | grep -v 'traffic_tracker.sh'; echo '* * * * * /etc/SSHPlus/traffic_tracker.sh >/dev/null 2>&1') | crontab -
+sed -i "s/BUFLEN, TIMEOUT = .*/BUFLEN, TIMEOUT = '0.0.0.0', 80, 16384, 1800/" /etc/SSHPlus/wsproxy.py 2>/dev/null || true
 systemctl daemon-reload
 systemctl enable --now ws-proxy-80 ws-dispatcher badvpn-udpgw
 iptables -I INPUT 1 -p tcp --dport 80 -j ACCEPT

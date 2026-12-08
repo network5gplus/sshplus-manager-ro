@@ -16,9 +16,17 @@ clear
 echo "=========================================================="
 echo "   INSTALARE COMPLETA SSH PLUS MANAGER RO (22/24/26.04)   "
 echo "=========================================================="
-read -p "Introdu domeniul (ex: ://1monzo.com): " DOMAIN
-read -p "Introdu emailul pentru SSL (ex: dobrin.nsa@gmail.com): " EMAIL
-[[ -z "$DOMAIN" || -z "$EMAIL" ]] && { echo "Domeniu si email obligatorii!"; exit 1; }
+IS_UPDATE=0
+if [[ "$1" == "--update" || "$(basename "$0")" == "update.sh" || -s "/etc/SSHPlus/domains.list" ]]; then
+    IS_UPDATE=1
+    DOMAIN=$(head -n 1 /etc/SSHPlus/domains.list 2>/dev/null | tr -d '[:space:]')
+    [[ -z "$DOMAIN" ]] && DOMAIN="localhost"
+    EMAIL="admin@${DOMAIN}"
+else
+    read -p "Introdu domeniul (ex: https://1monzo.com): " DOMAIN
+    read -p "Introdu emailul pentru SSL (ex: dobrin.nsa@gmail.com): " EMAIL
+    [[ -z "$DOMAIN" || -z "$EMAIL" ]] && { echo "Domeniu si email obligatorii!"; exit 1; }
+fi
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -y
 apt-get install -y python3 stunnel4 certbot curl wget git psmisc net-tools cmake build-essential cron iptables-persistent
@@ -99,7 +107,9 @@ echo 'IyEvYmluL2Jhc2gKUj0iXDAzM1sxOzMxbSI7IEc9IlwwMzNbMTszMm0iOyBZPSJcMDMzWzE7Mz
 chmod +x '/usr/bin/userbackup'
 systemctl stop ws-proxy-80 ws-proxy-8080 ws-dispatcher 2>/dev/null || true
 fuser -k 80/tcp 8080/tcp 8081/tcp 2>/dev/null || true
-certbot certonly --standalone -d "$DOMAIN" --non-interactive --agree-tos -m "$EMAIL"
+if [[ "$IS_UPDATE" -eq 0 ]]; then
+    certbot certonly --standalone -d "$DOMAIN" --non-interactive --agree-tos -m "$EMAIL"
+fi
 cat "/etc/letsencrypt/live/${DOMAIN}/fullchain.pem" "/etc/letsencrypt/live/${DOMAIN}/privkey.pem" > /etc/stunnel/stunnel.pem
 chmod 600 /etc/stunnel/stunnel.pem
 printf "pid = /var/run/stunnel.pid\ncert = /etc/stunnel/stunnel.pem\nclient = no\n[https]\naccept = 443\nTIMEOUTidle = 3600\nconnect = 127.0.0.1:8081\n" > /etc/stunnel/stunnel.conf

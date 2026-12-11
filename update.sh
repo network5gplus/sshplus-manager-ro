@@ -10,7 +10,7 @@ if ! command -v python >/dev/null 2>&1 && command -v python3 >/dev/null 2>&1; th
     ln -sf "$(command -v python3)" /usr/bin/python 2>/dev/null || true
 fi
 # ---------------------------------------------
-set -e
+set +e
 if [[ $EUID -ne 0 ]]; then echo "Ruleaza ca root (sudo su)!"; exit 1; fi
 clear
 echo "=========================================================="
@@ -149,7 +149,7 @@ chmod +x '/usr/bin/serversettings'
 if [[ ! -f /usr/local/bin/xray ]]; then
     apt-get install -y -qq unzip qrencode >/dev/null 2>&1 || true
     XA="64"; [[ "$(uname -m)" == "aarch64" || "$(uname -m)" == "arm64" ]] && XA="arm64-v8a"
-    curl -fsSL "https://https://github.com{XA}.zip" -o /tmp/xray.zip 2>/dev/null || true
+    curl -fsSL "https://github.comXTLS/Xray-core/releases/latest/download/Xray-linux-${XA}.zip" -o /tmp/xray.zip 2>/dev/null || true
     if [[ -s /tmp/xray.zip ]]; then
         mkdir -p /usr/local/share/xray
         unzip -qo /tmp/xray.zip xray geoip.dat geosite.dat -d /tmp/x_ext 2>/dev/null || true

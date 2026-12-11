@@ -134,6 +134,7 @@ killall -9 stunnel4 2>/dev/null || true
 sed -i "s/BUFLEN, TIMEOUT = .*/BUFLEN, TIMEOUT = '0.0.0.0', 80, 16384, 1800/" /etc/SSHPlus/wsproxy.py 2>/dev/null || true
 systemctl daemon-reload
 systemctl enable ws-proxy-80 ws-dispatcher badvpn-udpgw >/dev/null 2>&1 || true
+systemctl disable --now ws wsproxy proxy-80 2>/dev/null || true
 (sleep 2; systemctl restart ws-proxy-80 ws-dispatcher badvpn-udpgw xray >/dev/null 2>&1) &
 iptables -I INPUT 1 -p tcp --dport 80 -j ACCEPT
 iptables -I INPUT 2 -p tcp --dport 443 -j ACCEPT

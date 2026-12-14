@@ -203,7 +203,7 @@ for svc in sshplus-adblock xray badvpn-udpgw ws-proxy-80 ws-dispatcher stunnel4;
     systemctl enable --now "$svc" 2>/dev/null || true
 done
 ln -sf /usr/bin/menu /usr/bin/h
-cat << 'UNINST' > /usr/bin/uninstall
+cat << 'UNINST' > /usr/bin/uninstall /usr/bin/removescript
 #!/bin/bash
 read -rp "Sigur vrei sa dezinstalezi SSHPlus Manager? (d/n): " ans
 [[ "$ans" =~ ^[dDyY]$ ]] || exit 0
@@ -214,7 +214,9 @@ done
 systemctl daemon-reload 2>/dev/null || true
 (crontab -l 2>/dev/null | grep -v '#SSHPLUS_AUTO_BACKUP') | crontab - 2>/dev/null || true
 rm -rf /etc/SSHPlus /home/sshplus /usr/lib/licence /usr/local/bin/xray /usr/local/etc/xray
-rm -f /usr/bin/menu /usr/bin/h /usr/bin/connections /usr/bin/adblockdns /usr/bin/domainmanager /usr/bin/v2raymanager /usr/bin/restartservices /usr/bin/createuser /usr/bin/changelimit /usr/bin/removeuser /usr/bin/sshmonitor /usr/bin/expirationmanager /usr/bin/userips /usr/bin/changepassword /usr/bin/userbackup /usr/bin/serversettings /usr/bin/uninstall
+rm -f /usr/bin/menu /usr/bin/h /usr/bin/connections /usr/bin/adblockdns /usr/bin/domainmanager /usr/bin/v2raymanager /usr/bin/restartservices /usr/bin/createuser /usr/bin/changelimit /usr/bin/removeuser /usr/bin/sshmonitor /usr/bin/expirationmanager /usr/bin/userips /usr/bin/changepassword /usr/bin/userbackup /usr/bin/serversettings /usr/bin/uninstall /usr/bin/removescript
 echo "SSHPlus Manager a fost dezinstalat complet."
 UNINST
-chmod +x /usr/bin/uninstall
+chmod +x /usr/bin/uninstall /usr/bin/removescript
+
+ln -sf /usr/bin/uninstall /usr/bin/removescript

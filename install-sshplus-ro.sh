@@ -1,4 +1,9 @@
 #!/bin/bash
+mkdir -p /etc/SSHPlus /etc/SSHPlus/xray
+[[ -f /etc/SSHPlus/users_data.db ]] || : > /etc/SSHPlus/users_data.db
+[[ -f /etc/SSHPlus/traffic.db ]] || : > /etc/SSHPlus/traffic.db
+[[ -f /etc/SSHPlus/domains.list ]] || : > /etc/SSHPlus/domains.list
+[[ -f /etc/SSHPlus/xray/users.json ]] || echo '[]' > /etc/SSHPlus/xray/users.json
 mkdir -p /usr/lib /home/sshplus
 [[ $(awk -F" " '{print $2}' /usr/lib/licence 2>/dev/null) == "@CRAZY_VPN" ]] || echo "by: @CRAZY_VPN" > /usr/lib/licence
 cat << 'ADBSVC' > /etc/systemd/system/sshplus-adblock.service

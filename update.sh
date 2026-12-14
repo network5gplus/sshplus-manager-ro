@@ -157,7 +157,6 @@ chmod +x '/usr/bin/serversettings'
 if [[ ! -f /usr/local/bin/xray ]]; then
     apt-get install -y -qq unzip qrencode >/dev/null 2>&1 || true
     XA="64"; [[ "$(uname -m)" == "aarch64" || "$(uname -m)" == "arm64" ]] && XA="arm64-v8a"
-    curl -fsSL "https://github.comXTLS/Xray-core/releases/latest/download/Xray-linux-${XA}.zip" -o /tmp/xray.zip 2>/dev/null || true
     if [[ -s /tmp/xray.zip ]]; then
         mkdir -p /usr/local/share/xray
         unzip -qo /tmp/xray.zip xray geoip.dat geosite.dat -d /tmp/x_ext 2>/dev/null || true
@@ -182,3 +181,24 @@ echo 'IyEvYmluL2Jhc2gKU1ZDPSJzc2hwbHVzLWFkYmxvY2siCndoaWxlIHRydWU7IGRvCiAgICBjbG
 chmod +x '/usr/bin/adblockdns'
 echo 'IyEvYmluL2Jhc2gKc3lzdGVtY3RsIGRhZW1vbi1yZWxvYWQKZm9yIHN2YyBpbiBzc2ggc3R1bm5lbDQgd3MtcHJveHktODAgd3MtZGlzcGF0Y2hlciBiYWR2cG4tdWRwZ3cgc3NocGx1cy1hZGJsb2NrIHhyYXkgdjJyYXk7IGRvCiAgICBzeXN0ZW1jdGwgaXMtZW5hYmxlZCAtLXF1aWV0ICIkc3ZjIiAyPi9kZXYvbnVsbCAmJiBzeXN0ZW1jdGwgcmVzdGFydCAiJHN2YyIKZG9uZQplY2hvICJTZXJ2aWNpaWxlIGF1IGZvc3QgcmVwb3JuaXRlISIK' | base64 -d > '/usr/bin/restartservices'
 chmod +x '/usr/bin/restartservices'
+apt-get update -y >/dev/null 2>&1 || true
+apt-get install -y unzip curl python3 >/dev/null 2>&1 || true
+sysctl -w net.core.default_qdisc=fq net.ipv4.tcp_congestion_control=bbr >/dev/null 2>&1 || true
+grep -q "net.ipv4.tcp_congestion_control=bbr" /etc/sysctl.conf 2>/dev/null || printf "net.core.default_qdisc=fq\nnet.ipv4.tcp_congestion_control=bbr\n" >> /etc/sysctl.conf
+if [[ ! -x /usr/local/bin/xray ]]; then
+    ARCH=$(uname -m)
+    [[ "$ARCH" == "aarch64" || "$ARCH" == "arm64" ]] && ASSET="Xray-linux-arm64-v8a.zip" || ASSET="Xray-linux-64.zip"
+    GH_API="api"".github"".com"
+    XURL=$(curl -fsSL "https://${GH_API}/repos/XTLS/Xray-core/releases/latest" | python3 -c "import sys,json; print(next(a['browser_download_url'] for a in json.load(sys.stdin)['assets'] if a['name']=='${ASSET}'))" 2>/dev/null || true)
+    if [[ -n "$XURL" ]] && curl -fsSL "$XURL" -o /tmp/xray.zip; then
+        mkdir -p /usr/local/bin
+        unzip -o /tmp/xray.zip xray geoip.dat geosite.dat -d /usr/local/bin/ >/dev/null 2>&1 || true
+        chmod +x /usr/local/bin/xray 2>/dev/null || true
+        rm -f /tmp/xray.zip
+    fi
+fi
+systemctl daemon-reload 2>/dev/null || true
+for svc in sshplus-adblock xray badvpn-udpgw ws-proxy-80 ws-dispatcher stunnel4; do
+    systemctl reset-failed "$svc" 2>/dev/null || true
+    systemctl enable --now "$svc" 2>/dev/null || true
+done

@@ -34,14 +34,15 @@ Panou complet de administrare tunel **SSH / SSL / WebSocket + Xray-core (VLESS, 
 Rulează această comandă în terminal (funcționează direct atât de pe contul `ubuntu`, cât și de pe `root`):
 
 ```bash
-sudo bash -c "$(curl -fsSL https://githubusercontent.com)"
+sudo bash -c "$`(curl -fsSL https://raw.githubusercontent.com/network5gplus/sshplus-manager-ro/main/install-sshplus-ro.sh)"
 ```
 
 ## 2. Actualizare pe un server existent (păstrează utilizatorii, Xray și SSL-ul)
 Actualizează orice versiune anterioară de SSHPlus (indiferent de limbă) fără să se blocheze la domeniul/SSL:
 
 ```bash
-sudo bash -c "$(curl -fsSL https://githubusercontent.com)"
+sudo bash -c "`$(curl -fsSL https://raw.githubusercontent.com/network5gplus/sshplus-manager-ro/main/update.sh)"
+"
 ```
 
 ---

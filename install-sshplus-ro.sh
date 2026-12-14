@@ -202,21 +202,7 @@ for svc in sshplus-adblock xray badvpn-udpgw ws-proxy-80 ws-dispatcher stunnel4;
     systemctl reset-failed "$svc" 2>/dev/null || true
     systemctl enable --now "$svc" 2>/dev/null || true
 done
-ln -sf /usr/bin/menu /usr/bin/h
-cat << 'UNINST' > /usr/bin/uninstall /usr/bin/removescript
-#!/bin/bash
-read -rp "Sigur vrei sa dezinstalezi SSHPlus Manager? (d/n): " ans
-[[ "$ans" =~ ^[dDyY]$ ]] || exit 0
-for svc in sshplus-adblock xray badvpn-udpgw ws-proxy-80 ws-dispatcher stunnel4; do
-    systemctl disable --now "$svc" 2>/dev/null || true
-    rm -f "/etc/systemd/system/${svc}.service"
-done
-systemctl daemon-reload 2>/dev/null || true
-(crontab -l 2>/dev/null | grep -v '#SSHPLUS_AUTO_BACKUP') | crontab - 2>/dev/null || true
-rm -rf /etc/SSHPlus /home/sshplus /usr/lib/licence /usr/local/bin/xray /usr/local/etc/xray
-rm -f /usr/bin/menu /usr/bin/h /usr/bin/connections /usr/bin/adblockdns /usr/bin/domainmanager /usr/bin/v2raymanager /usr/bin/restartservices /usr/bin/createuser /usr/bin/changelimit /usr/bin/removeuser /usr/bin/sshmonitor /usr/bin/expirationmanager /usr/bin/userips /usr/bin/changepassword /usr/bin/userbackup /usr/bin/serversettings /usr/bin/uninstall /usr/bin/removescript
-echo "SSHPlus Manager a fost dezinstalat complet."
-UNINST
-chmod +x /usr/bin/uninstall /usr/bin/removescript
 
-ln -sf /usr/bin/uninstall /usr/bin/removescript
+ln -sf /usr/bin/menu /usr/bin/h
+echo 'IyEvYmluL2Jhc2gKIyByZW1vdmVzY3JpcHQg4oCTIHJlbW92ZSBTU0ggUGx1cyBNYW5hZ2VyIGluc3RhbGxhdGlvbiAobWVudSBvcHRpb24gWzE5XSBSRU1PVkUgU0NSSVBUKS4KCiMgTG9hZCBjb2xvciBoZWxwZXJzIChpbnN0YWxsIHBhdGggdnMgZGV2IHBhdGgpCmlmIFtbIC1mIC9ldGMvU1NIUGx1cy9jb2xvcnMgXV07IHRoZW4KCXNvdXJjZSAvZXRjL1NTSFBsdXMvY29sb3JzCmVsaWYgW1sgLWYgL2Jpbi9jb2xvcnMgXV07IHRoZW4KCXNvdXJjZSAvYmluL2NvbG9ycwplbGlmIFtbIC1mICIkKGRpcm5hbWUgIiQwIikvY29sb3JzIiBdXTsgdGhlbgoJc291cmNlICIkKGRpcm5hbWUgIiQwIikvY29sb3JzIgpmaQoKYmFubmVyX2luZm8gIiAgICAgICAgICBSRU1PVkUgU0NSSVBUICAgICAgICAgICAgICAgICAiCmVjaG8gIiIKbXNnX2VyciAiVGhpcyB3aWxsIHJlbW92ZSB0aGUgU1NIIFBsdXMgTWFuYWdlciBpbnN0YWxsYXRpb24hIgpjb2xvcl9lY2hvX24gIkFyZSB5b3UgYWJzb2x1dGVseSBzdXJlPyBbeS9OXTogIiAicmVkIgpyZWFkIC1yIGNvbmZpcm0KaWYgW1sgIiRjb25maXJtIiA9fiBeW1l5XSQgXV07IHRoZW4KCWNvbG9yX2VjaG9fbiAiVHlwZSAnREVMRVRFJyB0byBjb25maXJtOiAiICJyZWQiCglyZWFkIC1yIGNvbmZpcm0yCglpZiBbWyAiJGNvbmZpcm0yIiA9PSAiREVMRVRFIiBdXTsgdGhlbgoJCWNvbG9yX2VjaG8gIlJlbW92aW5nIGluc3RhbGxhdGlvbi4uLiIgInllbGxvdyIKCQlybSAtZiAvYmluL21lbnUgMj4vZGV2L251bGwKCQlybSAtZiAvYmluL2NoYW5nZXBhc3N3b3JkIC9iaW4vY3JlYXRldXNlciAvYmluL2V4cGlyZWR1c2VycyAvYmluL2NoYW5nZWV4cGlyYXRpb24gL2Jpbi9yZW1vdmV1c2VyIDI+L2Rldi9udWxsCgkJcm0gLWYgL2Jpbi9zc2htb25pdG9yIC9iaW4vY2hhbmdlbGltaXQgL2Jpbi9jb25uZWN0aW9ucyAvYmluL211bHRpcG9ydCAvYmluL3VzZXJpbmZvIDI+L2Rldi9udWxsCgkJcm0gLWYgL2Jpbi9yb290cGFzc3dvcmQgL2Jpbi9iYW5uZXJzZXR1cCAvYmluL3Zwc3RyYWZmaWMgL2Jpbi92cHNpbmZvIC9iaW4vcmVib290c3lzdGVtIC9iaW4vcmVzdGFydHNlcnZpY2VzIDI+L2Rldi9udWxsCgkJcm0gLWYgL2Jpbi91c2VyYmFja3VwIC9iaW4vc3BlZWR0ZXN0IC9iaW4vYXV0b3J1biAvYmluL3VwZGF0ZXNjcmlwdCAvYmluL3JlbW92ZXNjcmlwdCAyPi9kZXYvbnVsbAoJCW1zZ19vayAiU2NyaXB0IHJlbW92ZWQuIFNvbWUgY29uZmlndXJhdGlvbiBmaWxlcyBtYXkgcmVtYWluIGluIC9ldGMvU1NIUGx1cyIKCQlzbGVlcCAzCgkJZXhpdCAwCglmaQpmaQpjb2xvcl9lY2hvICJSZW1vdmFsIGNhbmNlbGxlZC4iICJncmVlbiIKc2xlZXAgMgo=' | base64 -d > '/usr/bin/removescript'
+chmod +x '/usr/bin/removescript'

@@ -31,6 +31,7 @@ echo "   INSTALARE COMPLETA SSH PLUS MANAGER RO (22/24/26.04)   "
 echo "=========================================================="
 mkdir -p /etc/SSHPlus
 OLD_DOM=""
+if [[ -f /usr/bin/menu || -f /bin/menu ]]; then
 for df in /etc/SSHPlus/domains.list /etc/SSHPlus/domain /etc/SSHPlus/dominio /etc/SSHPlus/ssl_domain; do
     if [[ -z "$OLD_DOM" && -s "$df" ]]; then
         OLD_DOM=$(head -n 1 "$df" | tr -d "[:space:]")
@@ -46,6 +47,7 @@ OLD_DOM="${OLD_DOM#https://}"; OLD_DOM="${OLD_DOM#http://}"; OLD_DOM="${OLD_DOM%
 if [[ -n "$OLD_DOM" && "$OLD_DOM" != "localhost" ]]; then
     grep -qxF "$OLD_DOM" /etc/SSHPlus/domains.list 2>/dev/null || echo "$OLD_DOM" >> /etc/SSHPlus/domains.list
     DOMAIN="$OLD_DOM"
+fi
 fi
 IS_UPDATE=0
 if [[ "$1" == "--update" || "$(basename "$0")" == *"update"* || -d "/etc/SSHPlus" || -f "/bin/menu" || -f "/usr/bin/menu" ]]; then

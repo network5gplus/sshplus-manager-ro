@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
 set +e
-REPO="network5gplus/sshplus-manager-ro"
-API="https://github.com{REPO}/contents"
+API="https://api.github.com/repos/network5gplus/sshplus-manager-ro/contents"
 
 fetch_raw() {
   curl -fsSL -H "Accept: application/vnd.github.raw" "${API}/$1?ref=main" -o "$2"

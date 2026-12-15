@@ -1,6 +1,6 @@
 #!/bin/bash
 mkdir -p /usr/lib /home/sshplus
-[[ $(awk -F" " '{print $2}' /usr/lib/licence 2>/dev/null) == "@CRAZY_VPN" ]] || echo "by: @CRAZY_VPN" > /usr/lib/licence
+[[ $(awk -F" " '{print $2}' /usr/lib/licence 2>/dev/null) == "network5G+" ]] || echo "by: network5G+" > /usr/lib/licence
 cat << 'ADBSVC' > /etc/systemd/system/sshplus-adblock.service
 [Unit]
 Description=SSHPlus Adblock DNS Proxy
@@ -260,3 +260,21 @@ done
 ln -sf /usr/bin/menu /usr/bin/h
 echo 'IyEvYmluL2Jhc2gKcmVhZCAtcnAgIlNpZ3VyIHZyZWkgc2EgZGV6aW5zdGFsZXppIFNTSFBsdXMgTWFuYWdlciBzaSB1c2VyaWkgY3JlYXRpPyBbeS9OXTogIiBjMQpbWyAiJGMxIiA9fiBeW3lZZERdJCBdXSB8fCBleGl0IDAKcmVhZCAtcnAgIlNjcmllICdERUxFVEUnIHBlbnRydSBjb25maXJtYXJlOiAiIGMyCltbICIkYzIiID09ICJERUxFVEUiIF1dIHx8IGV4aXQgMAoKaWYgW1sgLWYgL2V0Yy9TU0hQbHVzL3VzZXJzX2RhdGEuZGIgXV07IHRoZW4KICAgIHdoaWxlIElGUz0nfCcgcmVhZCAtciB1IF8gXyBfOyBkbwogICAgICAgIFtbIC16ICIkdSIgfHwgIiR1IiA9PSAicm9vdCIgXV0gJiYgY29udGludWUKICAgICAgICB1c2VyZGVsIC1yICIkdSIgMj4vZGV2L251bGwgfHwgdXNlcmRlbCAiJHUiIDI+L2Rldi9udWxsIHx8IHRydWUKICAgIGRvbmUgPCAvZXRjL1NTSFBsdXMvdXNlcnNfZGF0YS5kYgpmaQoKZm9yIHN2YyBpbiBzc2hwbHVzLWFkYmxvY2sgeHJheSBiYWR2cG4tdWRwZ3cgd3MtcHJveHktODAgd3MtZGlzcGF0Y2hlciBzdHVubmVsNDsgZG8KICAgIHN5c3RlbWN0bCBkaXNhYmxlIC0tbm93ICIkc3ZjIiAyPi9kZXYvbnVsbCB8fCB0cnVlCiAgICBybSAtZiAiL2V0Yy9zeXN0ZW1kL3N5c3RlbS8ke3N2Y30uc2VydmljZSIKZG9uZQpzeXN0ZW1jdGwgZGFlbW9uLXJlbG9hZCAyPi9kZXYvbnVsbCB8fCB0cnVlCihjcm9udGFiIC1sIDI+L2Rldi9udWxsIHwgZ3JlcCAtdiAnI1NTSFBMVVNfQVVUT19CQUNLVVAnKSB8IGNyb250YWIgLSAyPi9kZXYvbnVsbCB8fCB0cnVlCgpybSAtcmYgL2V0Yy9TU0hQbHVzIC9ob21lL3NzaHBsdXMgL3Vzci9saWIvbGljZW5jZSAvdXNyL2xvY2FsL2Jpbi94cmF5IC91c3IvbG9jYWwvZXRjL3hyYXkgL3Zhci9sb2cveHJheQpybSAtZiAvdXNyL2Jpbi9tZW51IC91c3IvYmluL2ggL3Vzci9iaW4vY29ubmVjdGlvbnMgL3Vzci9iaW4vYWRibG9ja2RucyAvdXNyL2Jpbi9kb21haW5tYW5hZ2VyIFwKICAgICAgL3Vzci9iaW4vdjJyYXltYW5hZ2VyIC91c3IvYmluL3Jlc3RhcnRzZXJ2aWNlcyAvdXNyL2Jpbi9jcmVhdGV1c2VyIC91c3IvYmluL2NoYW5nZWxpbWl0IFwKICAgICAgL3Vzci9iaW4vcmVtb3ZldXNlciAvdXNyL2Jpbi9zc2htb25pdG9yIC91c3IvYmluL2V4cGlyYXRpb25tYW5hZ2VyIC91c3IvYmluL3VzZXJpcHMgXAogICAgICAvdXNyL2Jpbi9jaGFuZ2VwYXNzd29yZCAvdXNyL2Jpbi91c2VyYmFja3VwIC91c3IvYmluL3NlcnZlcnNldHRpbmdzIC91c3IvYmluL3JlbW92ZXNjcmlwdAplY2hvICJEZXppbnN0YWxhcmUgY29tcGxldGEhIgo=' | base64 -d > '/usr/bin/removescript.tmp' && mv -f '/usr/bin/removescript.tmp' '/usr/bin/removescript'
 chmod +x '/usr/bin/removescript'
+
+# Licence network5G+
+mkdir -p /usr/lib
+echo "by: network5G+" > /usr/lib/licence
+sed -i "s/@CRAZY_VPN/network5G+/g; s/CRAZY_VPN/network5G+/g" /usr/bin/connections /etc/SSHPlus/.tmp/crazy 2>/dev/null || true
+
+
+# Hook opțiune 19 -> selector update (Clasic / Emerald)
+cat << 'UPD' > /usr/bin/updatescript
+#!/usr/bin/env bash
+set +e
+curl -fsSL -H "Accept: application/vnd.github.raw" \
+  "https://https://github.com/repos/network5gplus/sshplus-manager-ro/contents" \
+  -o /tmp/setup.sh && bash /tmp/setup.sh
+UPD
+chmod +x /usr/bin/updatescript
+sed -i "s|https://githubusercontent.com|/usr/bin/updatescript|g" /usr/bin/menu 2>/dev/null || true
+

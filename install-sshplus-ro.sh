@@ -11,6 +11,18 @@ Restart=always
 [Install]
 WantedBy=multi-user.target
 ADBSVC
+if [[ ! -f /etc/systemd/system/ws-proxy-8080.service ]]; then
+cat << 'WSSVC' > /etc/systemd/system/ws-proxy-8080.service
+[Unit]
+Description=WebSocket Proxy 8080
+After=network.target
+[Service]
+ExecStart=/usr/bin/python3 /etc/SSHPlus/wsproxy.py -b 0.0.0.0 -p 8080
+Restart=always
+[Install]
+WantedBy=multi-user.target
+WSSVC
+fi
 systemctl daemon-reload && systemctl enable --now sshplus-adblock 2>/dev/null || true
 # --- COMPATIBILITATE UBUNTU / ARM / PYTHON3 ---
 export DEBIAN_FRONTEND=noninteractive
@@ -238,7 +250,7 @@ if [[ ! -x /usr/local/bin/xray ]]; then
     fi
 fi
 systemctl daemon-reload 2>/dev/null || true
-for svc in sshplus-adblock xray badvpn-udpgw ws-proxy-80 ws-dispatcher ws stunnel4; do
+for svc in sshplus-adblock xray badvpn-udpgw ws-proxy-80 ws-proxy-8080 ws-dispatcher stunnel4; do
     systemctl reset-failed "$svc" 2>/dev/null || true
     systemctl enable --now "$svc" 2>/dev/null || true
 done

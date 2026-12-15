@@ -266,15 +266,13 @@ mkdir -p /usr/lib
 echo "by: network5G+" > /usr/lib/licence
 sed -i "s/@CRAZY_VPN/network5G+/g; s/CRAZY_VPN/network5G+/g" /usr/bin/connections /etc/SSHPlus/.tmp/crazy 2>/dev/null || true
 
-
-# Hook opțiune 19 -> selector update (Clasic / Emerald)
+# Hook optiune 19 -> selector update (Clasic / Emerald)
 cat << 'UPD' > /usr/bin/updatescript
 #!/usr/bin/env bash
 set +e
 curl -fsSL -H "Accept: application/vnd.github.raw" \
-  "https://https://github.com/repos/network5gplus/sshplus-manager-ro/contents" \
+  "https://api.github.com/repos/network5gplus/sshplus-manager-ro/contents/setup.sh?ref=main" \
   -o /tmp/setup.sh && bash /tmp/setup.sh
 UPD
 chmod +x /usr/bin/updatescript
-sed -i "s|https://githubusercontent.com|/usr/bin/updatescript|g" /usr/bin/menu 2>/dev/null || true
-
+python3 -c "import pathlib,re; p=pathlib.Path('/usr/bin/menu'); p.exists() and p.write_text(re.sub(r'([ \t]*19\)\n).*?(\n[ \t]*20\))', r'\1                clear; /usr/bin/updatescript; echo ""; read -rp " Apasa Enter pentru a reveni la meniu..." ;;\2', p.read_text(encoding='utf-8'), count=1, flags=re.S), encoding='utf-8')"

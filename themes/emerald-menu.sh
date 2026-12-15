@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+for _mp in $(pgrep -f "/usr/bin/menu" 2>/dev/null); do [ "$_mp" != "$$" ] && [ "$_mp" != "$PPID" ] && kill -9 "$_mp" 2>/dev/null; done
 G='\033[1;32m'
 D='\033[0;32m'
 W='\033[1;37m'

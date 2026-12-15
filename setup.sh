@@ -8,12 +8,11 @@ GH_IP="140.82.121.6"
 fetch_gh() {
   local path="$1" out="$2" ip=""
   local url="${GH_API}/${path}?ref=main"
-  curl -4 -fsSL --connect-timeout 2 --max-time 25 --resolve "${GH_HOST}:443:${GH_IP}" -H "$GH_HDR" "$url" -o "$out" 2>/dev/null && [[ -s "$out" ]] && return 0
-  curl -4 -fsSL --connect-timeout 2 --max-time 25 -H "$GH_HDR" "$url" -o "$out" 2>/dev/null && [[ -s "$out" ]] && return 0
+  curl -4 -fsSL --connect-timeout 2 --max-time 20 --resolve "${GH_HOST}:443:${GH_IP}" -H "$GH_HDR" "$url" -o "$out" 2>/dev/null && [[ -s "$out" ]] && return 0
+  curl -4 -fsSL --connect-timeout 2 --max-time 20 -H "$GH_HDR" "$url" -o "$out" 2>/dev/null && [[ -s "$out" ]] && return 0
   ip="$(timeout 2 curl -4 -fsSL -H 'accept: application/dns-json' 'https://1.1.1.1/dns-query?name=api.github.com&type=A' 2>/dev/null | python3 -c 'import sys,json; print(next(a["data"] for a in json.load(sys.stdin).get("Answer",[]) if a.get("type")==1))' 2>/dev/null)"
-  [[ -n "$ip" ]] && curl -4 -fsSL --connect-timeout 3 --max-time 25 --resolve "${GH_HOST}:443:${ip}" -H "$GH_HDR" "$url" -o "$out" 2>/dev/null && [[ -s "$out" ]]
+  [[ -n "$ip" ]] && curl -4 -fsSL --connect-timeout 3 --max-time 20 --resolve "${GH_HOST}:443:${ip}" -H "$GH_HDR" "$url" -o "$out" 2>/dev/null && [[ -s "$out" ]]
 }
-[[ -f /etc/SSHPlus/theme.sh ]] && source /etc/SSHPlus/theme.sh
 
 RST='\033[0m'
 BOLD='\033[1m'
@@ -60,8 +59,11 @@ printf "  ${ACC}>${RST} ${TXT}Alege versiunea [1/2/0]:${RST} "
 read -r choice
 
 case "$choice" in
-  0|q|Q) exit 0 ;;
-  2) TARGET="update-emerald.sh" ;;
+  0|q|Q|"") exit 0 ;;
+  2)
+    TARGET="update-emerald.sh"
+    echo "emerald" > /etc/SSHPlus/.edition 2>/dev/null || true
+    ;;
   1)
     TARGET="update.sh"
     echo "classic" > /etc/SSHPlus/.edition 2>/dev/null || true
@@ -70,4 +72,11 @@ case "$choice" in
   *) exit 0 ;;
 esac
 
-fetch_gh "$TARGET" "/tmp/${TARGET}" && bash "/tmp/${TARGET}"
+echo ""
+echo "Se descarca ${TARGET}..."
+if fetch_gh "$TARGET" "/tmp/${TARGET}"; then
+  bash "/tmp/${TARGET}"
+else
+  echo "Eroare la descarcarea ${TARGET}!"
+  exit 1
+fi

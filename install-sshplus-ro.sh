@@ -23,6 +23,8 @@ Restart=always
 WantedBy=multi-user.target
 WSSVC
 fi
+systemctl disable --now ws 2>/dev/null || true
+pkill -f '/etc/SSHPlus/ws.py' 2>/dev/null || true
 systemctl daemon-reload && systemctl enable --now sshplus-adblock 2>/dev/null || true
 # --- COMPATIBILITATE UBUNTU / ARM / PYTHON3 ---
 export DEBIAN_FRONTEND=noninteractive

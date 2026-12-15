@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-for _mp in $(pgrep -f "/usr/bin/menu" 2>/dev/null); do [ "$_mp" != "$$" ] && [ "$_mp" != "$PPID" ] && kill -9 "$_mp" 2>/dev/null; done
 G='\033[1;32m'
 D='\033[0;32m'
 W='\033[1;37m'
@@ -174,11 +173,11 @@ while true; do
   fi
   [[ "$MENU_COLS" != "1" ]] && MENU_COLS=2
 
-  OS_NAME="$(. /etc/os-release 2>/dev/null; printf '%s %s' "${NAME%% *}" "${VERSION_ID%%.*}")"
+  [[ -z "${OS_NAME:-}" ]] && OS_NAME="$(. /etc/os-release 2>/dev/null; printf '%s %s' "${NAME%% *}" "${VERSION_ID%%.*}")"
   NOW_TIME="$(date +%H:%M:%S)"
   RAM_TOT="$(free -h | awk '/Mem:/ {print $2}')"
   RAM_PCT="$(free | awk '/Mem:/ {printf "%.2f%%", $3/$2*100}')"
-  CPU_CORES="$(nproc 2>/dev/null || echo 1)"
+  [[ -z "${CPU_CORES:-}" ]] && CPU_CORES="$(nproc 2>/dev/null || echo 1)"
   CPU_PCT="$(awk '/^cpu / {u=$2+$4; t=$2+$4+$5; if (t>0) printf "%.0f%%", u*100/t; else print "0%"}' /proc/stat)"
   U_ONLINE="$(count_online_users 2>/dev/null || echo 0)"
   U_EXP=0
@@ -290,7 +289,7 @@ while true; do
     16) anim "SETARI SERVER"; serversettings ;;
     17) anim "BADVPN"; systemctl is-active --quiet badvpn-udpgw && systemctl stop badvpn-udpgw || systemctl enable --now badvpn-udpgw ;;
     18) anim "REBOOT SISTEM"; rebootsystem ;;
-    19) anim "ACTUALIZARE SCRIPT"; /usr/bin/updatescript; exec /usr/bin/menu ;;
+    19) anim "ACTUALIZARE SCRIPT"; exec /usr/bin/updatescript; exec /usr/bin/menu ;;
     20) anim "TCP BBR"; [[ "$d20" == 1 ]] && sysctl -w net.core.default_qdisc=pfifo_fast net.ipv4.tcp_congestion_control=cubic >/dev/null || sysctl -w net.core.default_qdisc=fq net.ipv4.tcp_congestion_control=bbr >/dev/null ;;
     21) anim "DOMENII SSL"; domainmanager ;;
     22) anim "ADBLOCK DNS"; adblockdns ;;

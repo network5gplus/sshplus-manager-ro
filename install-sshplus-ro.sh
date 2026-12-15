@@ -222,7 +222,7 @@ chmod +x '/usr/bin/adblockdns'
 echo 'IyEvYmluL2Jhc2gKc3lzdGVtY3RsIGRhZW1vbi1yZWxvYWQKZm9yIHN2YyBpbiBzc2ggc3R1bm5lbDQgd3MtcHJveHktODAgd3MtZGlzcGF0Y2hlciBiYWR2cG4tdWRwZ3cgc3NocGx1cy1hZGJsb2NrIHhyYXkgdjJyYXk7IGRvCiAgICBzeXN0ZW1jdGwgaXMtZW5hYmxlZCAtLXF1aWV0ICIkc3ZjIiAyPi9kZXYvbnVsbCAmJiBzeXN0ZW1jdGwgcmVzdGFydCAiJHN2YyIKZG9uZQplY2hvICJTZXJ2aWNpaWxlIGF1IGZvc3QgcmVwb3JuaXRlISIK' | base64 -d > '/usr/bin/restartservices'
 chmod +x '/usr/bin/restartservices'
 apt-get update -y >/dev/null 2>&1 || true
-apt-get install -y unzip curl python3 >/dev/null 2>&1 || true
+apt-get install -y unzip curl python3 nload >/dev/null 2>&1 || true
 sysctl -w net.core.default_qdisc=fq net.ipv4.tcp_congestion_control=bbr >/dev/null 2>&1 || true
 grep -q "net.ipv4.tcp_congestion_control=bbr" /etc/sysctl.conf 2>/dev/null || printf "net.core.default_qdisc=fq\nnet.ipv4.tcp_congestion_control=bbr\n" >> /etc/sysctl.conf
 if [[ ! -x /usr/local/bin/xray ]]; then

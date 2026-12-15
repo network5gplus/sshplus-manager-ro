@@ -91,74 +91,28 @@ fmt_pair_2c() {
 }
 
 count_online_users() {
-  python3 - <<'PYCNT'
-import json, pathlib, re, subprocess
-
-db_users = set()
-db_path = pathlib.Path("/root/usuarios.db")
-if db_path.exists():
-    for line in db_path.read_text(encoding="utf-8", errors="ignore").splitlines():
-        parts = line.strip().split()
-        if parts:
-            db_users.add(parts[0])
-
-# 1. SSH (OpenSSH + Dropbear + OpenVPN status)
-ssh_count = 0
-ps_out = subprocess.run(["ps", "-eo", "comm=,args="], capture_output=True, text=True).stdout
-for line in ps_out.splitlines():
-    m = re.match(r"^sshd\s+sshd:\s+([^\s\[@]+)", line.strip())
-    if m:
-        u = m.group(1)
-        if u != "root" and (not db_users or u in db_users):
-            ssh_count += 1
-
-db_out = subprocess.run(["pgrep", "-x", "dropbear"], capture_output=True, text=True).stdout.splitlines()
-if len(db_out) > 1:
-    ssh_count += len(db_out) - 1
-
-for ovpn in ("/etc/openvpn/openvpn-status.log", "/var/log/openvpn-status.log"):
-    op = pathlib.Path(ovpn)
-    if op.exists():
-        txt = op.read_text(encoding="utf-8", errors="ignore")
-        ssh_count += len(re.findall(r"^CLIENT_LIST,", txt, flags=re.M))
-
-# 2. V2Ray / Xray (IP-uri unice conectate pe porturile inbound active)
-v2_ports = set()
-for cfg in (
-    "/etc/v2ray/config.json",
-    "/usr/local/etc/v2ray/config.json",
-    "/etc/xray/config.json",
-    "/usr/local/etc/xray/config.json",
-):
-    cp = pathlib.Path(cfg)
-    if not cp.exists():
-        continue
-    try:
-        data = json.loads(cp.read_text(encoding="utf-8", errors="ignore"))
-        for inb in data.get("inbounds", []):
-            port = inb.get("port")
-            if isinstance(port, int) and port not in (22, 80, 443) or inb.get("protocol") in ("vmess", "vless", "trojan", "shadowsocks"):
-                if isinstance(port, int):
-                    v2_ports.add(str(port))
-    except Exception:
-        pass
-
-v2_ips = set()
-if v2_ports:
-    ss_out = subprocess.run(["ss", "-Htn", "state", "established"], capture_output=True, text=True).stdout
-    for line in ss_out.splitlines():
-        cols = line.split()
-        if len(cols) < 4:
-            continue
-        local_addr, peer_addr = cols[2], cols[3]
-        lport = local_addr.rsplit(":", 1)[-1]
-        if lport in v2_ports:
-            pip = peer_addr.rsplit(":", 1)[0].strip("[]")
-            if pip not in ("127.0.0.1", "::1"):
-                v2_ips.add(pip)
-
-print(ssh_count + len(v2_ips))
-PYCNT
+  local ssh_c db_c ovpn_c v2_c
+  ssh_c="$(ps -eo args= | awk '
+    /sshd(-session)?: / && !/\[priv\]/ && !/\[net\]/ && !/sshd(-session)?: root([@\[ ]|$)/ { c++ }
+    END { print c + 0 }
+  ')"
+  db_c="$(pgrep -xc dropbear 2>/dev/null || echo 0)"
+  (( db_c > 1 )) && db_c=$(( db_c - 1 )) || db_c=0
+  ovpn_c=0
+  for f in /etc/openvpn/openvpn-status.log /var/log/openvpn-status.log; do
+    [[ -f "$f" ]] && ovpn_c=$(( ovpn_c + $(grep -c '^CLIENT_LIST,' "$f" 2>/dev/null || echo 0) ))
+  done
+  v2_c="$(ss -Htnp state established 2>/dev/null | awk '
+    /"(xray|v2ray)"/ {
+      n = split($5, r, ":")
+      ip = $5
+      sub(":" r[n] "$", "", ip)
+      gsub(/[\[\]]/, "", ip)
+      if (ip != "" && ip != "127.0.0.1" && ip != "::1") seen[ip] = 1
+    }
+    END { print length(seen) + 0 }
+  ')"
+  echo $(( ssh_c + db_c + ovpn_c + v2_c ))
 }
 
 while true; do

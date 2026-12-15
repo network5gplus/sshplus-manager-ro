@@ -238,7 +238,7 @@ if [[ ! -x /usr/local/bin/xray ]]; then
     fi
 fi
 systemctl daemon-reload 2>/dev/null || true
-for svc in sshplus-adblock xray badvpn-udpgw ws-proxy-80 ws-dispatcher stunnel4; do
+for svc in sshplus-adblock xray badvpn-udpgw ws-proxy-80 ws-dispatcher ws stunnel4; do
     systemctl reset-failed "$svc" 2>/dev/null || true
     systemctl enable --now "$svc" 2>/dev/null || true
 done

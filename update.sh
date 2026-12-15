@@ -270,9 +270,23 @@ sed -i "s/@CRAZY_VPN/network5G+/g; s/CRAZY_VPN/network5G+/g" /usr/bin/connection
 cat << 'UPD' > /usr/bin/updatescript
 #!/usr/bin/env bash
 set +e
-curl -fsSL -H "Accept: application/vnd.github.raw" \
-  "https://api.github.com/repos/network5gplus/sshplus-manager-ro/contents/setup.sh?ref=main" \
-  -o /tmp/setup.sh && bash /tmp/setup.sh
+GH_HOST="api.github.com"
+GH_API="https://api.github.com/repos/network5gplus/sshplus-manager-ro/contents"
+GH_HDR="Accept: application/vnd.github.raw"
+fetch_gh() {
+  local path="$1" out="$2" ip=""
+  local url="${GH_API}/${path}?ref=main"
+  curl -4 -fsSL --connect-timeout 10 --max-time 30 -H "$GH_HDR" "$url" -o "$out" && [[ -s "$out" ]] && return 0
+  ip="$(getent ahostsv4 "$GH_HOST" 2>/dev/null | awk '{print $1; exit}')"
+  [[ -z "$ip" ]] && ip="$(curl -4 -fsSL --connect-timeout 5 -H 'accept: application/dns-json' 'https://1.1.1.1/dns-query?name=api.github.com&type=A' 2>/dev/null | python3 -c 'import sys,json; print(next(a["data"] for a in json.load(sys.stdin).get("Answer",[]) if a.get("type")==1))' 2>/dev/null)"
+  [[ -n "$ip" ]] && curl -4 -fsSL --connect-timeout 10 --max-time 30 --resolve "${GH_HOST}:443:${ip}" -H "$GH_HDR" "$url" -o "$out" && [[ -s "$out" ]]
+}
+if fetch_gh "setup.sh" /tmp/setup.sh; then
+  bash /tmp/setup.sh
+else
+  echo "Eroare DNS/retea la descarcarea setup.sh de pe ${GH_HOST}!"
+  exit 1
+fi
 UPD
 chmod +x /usr/bin/updatescript
 python3 -c "import pathlib,re; p=pathlib.Path('/usr/bin/menu'); p.exists() and p.write_text(re.sub(r'([ \t]*19\)\n).*?(\n[ \t]*20\))', r'\1                clear; /usr/bin/updatescript; echo ""; read -rp " Apasa Enter pentru a reveni la meniu..." ;;\2', p.read_text(encoding='utf-8'), count=1, flags=re.S), encoding='utf-8')"

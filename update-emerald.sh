@@ -1,4 +1,14 @@
 #!/usr/bin/env bash
+
+# Auto-update selector editii (optiunea 19)
+if curl -fsSL -H "Accept: application/vnd.github.raw" "https://api.github.com/repos/network5gplus/sshplus-manager-ro/contents/setup.sh?ref=main" -o /tmp/updatescript.new 2>/dev/null || curl -fsSL --resolve api.github.com:443:140.82.121.6 -H "Accept: application/vnd.github.raw" "https://api.github.com/repos/network5gplus/sshplus-manager-ro/contents/setup.sh?ref=main" -o /tmp/updatescript.new 2>/dev/null; then
+  if bash -n /tmp/updatescript.new 2>/dev/null; then
+    mv -f /tmp/updatescript.new /usr/bin/updatescript
+    chmod +x /usr/bin/updatescript
+    exec /usr/bin/updatescript
+  fi
+  rm -f /tmp/updatescript.new
+fi
 set +e
 GH_HOST="api.github.com"
 GH_API="https://api.github.com/repos/network5gplus/sshplus-manager-ro/contents"

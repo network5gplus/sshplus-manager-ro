@@ -1,17 +1,26 @@
 #!/bin/bash
 
+# --- Iesire globala instant pe 00 ---
+if [ -f /tmp/.sshplus_exit ]; then
+  rm -f /tmp/.sshplus_exit
+  clear
+  exit 0
+fi
+set -T
+trap 'if [ -f /tmp/.sshplus_exit ]; then rm -f /tmp/.sshplus_exit; clear; exit 0; fi' DEBUG
+
 _mod_dir="$(cd "$(dirname "$0")" 2>/dev/null && pwd)"
 _repo_root="$(cd "${_mod_dir}/.." 2>/dev/null && pwd)"
 if [[ -f "${_repo_root}/install.sh" ]] && [[ -f "${_repo_root}/version" ]]; then
     export SSHPLUS_FROM_REPO=1
 fi
 
-if [[ -f "${_mod_dir}/colors" ]]; then
-    source "${_mod_dir}/colors"
-elif [[ -f /etc/SSHPlus/colors ]]; then
-    source /etc/SSHPlus/colors
-elif [[ -f /bin/colors ]]; then
-    source /bin/colors
+if [[ -f "${_mod_dir}/colors" ]]; [ -f /tmp/.sshplus_exit ] && { rm -f /tmp/.sshplus_exit; clear; exit 0; }; then
+    source "${_mod_dir}/colors"; [ -f /tmp/.sshplus_exit ] && { rm -f /tmp/.sshplus_exit; clear; exit 0; }
+elif [[ -f /etc/SSHPlus/colors ]]; [ -f /tmp/.sshplus_exit ] && { rm -f /tmp/.sshplus_exit; clear; exit 0; }; then
+    source /etc/SSHPlus/colors; [ -f /tmp/.sshplus_exit ] && { rm -f /tmp/.sshplus_exit; clear; exit 0; }
+elif [[ -f /bin/colors ]]; [ -f /tmp/.sshplus_exit ] && { rm -f /tmp/.sshplus_exit; clear; exit 0; }; then
+    source /bin/colors; [ -f /tmp/.sshplus_exit ] && { rm -f /tmp/.sshplus_exit; clear; exit 0; }
 fi
 
 if [[ -f "${_mod_dir}/db" ]]; then
@@ -267,23 +276,23 @@ except Exception:
         [[ "$x" == "" ]] && continue
 
         case "$x" in
-            1 | 01) clear; createuser; _ret=$?; [[ $_ret -eq 99 ]] && exit 0 ;;
-            2 | 02) clear; changelimit; _ret=$?; [[ $_ret -eq 99 ]] && exit 0; sleep 3 ;;
-            3 | 03) clear; removeuser; _ret=$?; [[ $_ret -eq 99 ]] && exit 0; sleep 3 ;;
-            4 | 04) clear; sshmonitor ;;
-            5 | 05) clear; expirationmanager; _ret=$?; [[ $_ret -eq 99 ]] && exit 0; sleep 1 ;;
-            6 | 06) clear; userips; _ret=$?; [[ $_ret -eq 99 ]] && exit 0 ;;
-            7 | 07) clear; changepassword; _ret=$?; [[ $_ret -eq 99 ]] && exit 0; sleep 3 ;;
-            8 | 08) clear; vpsinfo; echo ""; read -p "Apasa Enter pentru a reveni la meniu..." ;;
-            9 | 09) autorun; _ret=$?; [[ $_ret -eq 99 ]] && exit 0 ;;
-            10) connections; exit 0 ;;
-            11) clear; speedtest ;;
-            12) clear; bannersetup ;;
-            13) vpstraffic ;;
-            14) clear; restartservices; sleep 5 ;;
-            24 | 14R | 14r) clear; exec removescript ;;
-            15) clear; userbackup ;;
-            16) clear; serversettings; sleep 5 ;;
+            1 | 01) clear; createuser; [ -f /tmp/.sshplus_exit ] && { rm -f /tmp/.sshplus_exit; clear; exit 0; }; _ret=$?; [[ $_ret -eq 99 ]] && exit 0 ;;
+            2 | 02) clear; changelimit; [ -f /tmp/.sshplus_exit ] && { rm -f /tmp/.sshplus_exit; clear; exit 0; }; _ret=$?; [[ $_ret -eq 99 ]] && exit 0; sleep 3 ;;
+            3 | 03) clear; removeuser; [ -f /tmp/.sshplus_exit ] && { rm -f /tmp/.sshplus_exit; clear; exit 0; }; _ret=$?; [[ $_ret -eq 99 ]] && exit 0; sleep 3 ;;
+            4 | 04) clear; sshmonitor ; [ -f /tmp/.sshplus_exit ] && { rm -f /tmp/.sshplus_exit; clear; exit 0; };;
+            5 | 05) clear; expirationmanager; [ -f /tmp/.sshplus_exit ] && { rm -f /tmp/.sshplus_exit; clear; exit 0; }; _ret=$?; [[ $_ret -eq 99 ]] && exit 0; sleep 1 ;;
+            6 | 06) clear; userips; [ -f /tmp/.sshplus_exit ] && { rm -f /tmp/.sshplus_exit; clear; exit 0; }; _ret=$?; [[ $_ret -eq 99 ]] && exit 0 ;;
+            7 | 07) clear; changepassword; [ -f /tmp/.sshplus_exit ] && { rm -f /tmp/.sshplus_exit; clear; exit 0; }; _ret=$?; [[ $_ret -eq 99 ]] && exit 0; sleep 3 ;;
+            8 | 08) clear; vpsinfo; [ -f /tmp/.sshplus_exit ] && { rm -f /tmp/.sshplus_exit; clear; exit 0; }; echo ""; read -p "Apasa Enter pentru a reveni la meniu..." ;;
+            9 | 09) autorun; [ -f /tmp/.sshplus_exit ] && { rm -f /tmp/.sshplus_exit; clear; exit 0; }; _ret=$?; [[ $_ret -eq 99 ]] && exit 0 ;;
+            10) connections; [ -f /tmp/.sshplus_exit ] && { rm -f /tmp/.sshplus_exit; clear; exit 0; }; exit 0 ;;
+            11) clear; speedtest ; [ -f /tmp/.sshplus_exit ] && { rm -f /tmp/.sshplus_exit; clear; exit 0; };;
+            12) clear; bannersetup ; [ -f /tmp/.sshplus_exit ] && { rm -f /tmp/.sshplus_exit; clear; exit 0; };;
+            13) vpstraffic ; [ -f /tmp/.sshplus_exit ] && { rm -f /tmp/.sshplus_exit; clear; exit 0; };;
+            14) clear; restartservices; [ -f /tmp/.sshplus_exit ] && { rm -f /tmp/.sshplus_exit; clear; exit 0; }; sleep 5 ;;
+            24 | 14R | 14r) clear; exec removescript ; [ -f /tmp/.sshplus_exit ] && { rm -f /tmp/.sshplus_exit; clear; exit 0; };;
+            15) clear; userbackup ; [ -f /tmp/.sshplus_exit ] && { rm -f /tmp/.sshplus_exit; clear; exit 0; };;
+            16) clear; serversettings; [ -f /tmp/.sshplus_exit ] && { rm -f /tmp/.sshplus_exit; clear; exit 0; }; sleep 5 ;;
             17)
                 clear
                 if systemctl is-active --quiet badvpn-udpgw; then
@@ -313,7 +322,7 @@ if [[ ! -f /etc/systemd/system/badvpn-udpgw.service ]]; then
 Description=BadVPN UDPGW 7300
 After=network.target
 [Service]
-ExecStart=/usr/local/bin/badvpn-udpgw --listen-addr 127.0.0.1:7300 --max-clients 1000 --max-connections-for-client 10
+ExecStart=/usr/local/bin/badvpn-udpgw --listen-addr 127.0.0.1:7300 --max-clients 1000 --max-connections-for-client 10; [ -f /tmp/.sshplus_exit ] && { rm -f /tmp/.sshplus_exit; clear; exit 0; }
 Restart=always
 RestartSec=3
 [Install]
@@ -333,12 +342,12 @@ fi
                 fi
                 sleep 2
                 ;;
-            18) clear; rebootsystem ;;
-            21) clear; domainmanager; _ret=$?; [[ $_ret -eq 99 ]] && exit 0 ;;
-            22) adblockdns ;;
-            23) clear; v2raymanager ;;
+            18) clear; rebootsystem ; [ -f /tmp/.sshplus_exit ] && { rm -f /tmp/.sshplus_exit; clear; exit 0; };;
+            21) clear; domainmanager; [ -f /tmp/.sshplus_exit ] && { rm -f /tmp/.sshplus_exit; clear; exit 0; }; _ret=$?; [[ $_ret -eq 99 ]] && exit 0 ;;
+            22) adblockdns ; [ -f /tmp/.sshplus_exit ] && { rm -f /tmp/.sshplus_exit; clear; exit 0; };;
+            23) clear; v2raymanager ; [ -f /tmp/.sshplus_exit ] && { rm -f /tmp/.sshplus_exit; clear; exit 0; };;
             19)
-                clear; /usr/bin/updatescript; echo ''; read -rp ' Apasa Enter pentru a reveni la meniu...' ;;
+                clear; /usr/bin/updatescript; [ -f /tmp/.sshplus_exit ] && { rm -f /tmp/.sshplus_exit; clear; exit 0; }; echo ''; read -rp ' Apasa Enter pentru a reveni la meniu...' ;;
             20) clear; if [[ "$(sysctl -n net.ipv4.tcp_congestion_control 2>/dev/null)" == "bbr" ]]; then sysctl -w net.core.default_qdisc=pfifo_fast net.ipv4.tcp_congestion_control=cubic >/dev/null; echo -e "\n ${R}TCP BBR a fost OPRIT (cubic)!${N}"; else sysctl -w net.core.default_qdisc=fq net.ipv4.tcp_congestion_control=bbr >/dev/null; echo -e "\n ${G}TCP BBR a fost PORNIT (adaptabil)!${N}"; fi; sleep 2 ;;
             0 | 00 | q | Q)
                 echo -e "\n ${R}Ieșire...${N}"

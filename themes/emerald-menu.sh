@@ -1,4 +1,13 @@
 #!/usr/bin/env bash
+
+# --- Iesire globala instant pe 00 ---
+if [ -f /tmp/.sshplus_exit ]; then
+  rm -f /tmp/.sshplus_exit
+  clear
+  exit 0
+fi
+set -T
+trap 'if [ -f /tmp/.sshplus_exit ]; then rm -f /tmp/.sshplus_exit; clear; exit 0; fi' DEBUG
 G='\033[1;32m'
 D='\033[0;32m'
 W='\033[1;37m'
@@ -225,29 +234,29 @@ while true; do
   case "$opt" in
     s|S) if [[ "$MENU_COLS" == "1" ]]; then echo 2 > /etc/SSHPlus/.cols; else echo 1 > /etc/SSHPlus/.cols; fi; continue ;;
     0|00|q|Q) clear; exit 0 ;;
-    1|01) anim "CREEAZA UTILIZATOR"; createuser ;;
-    2|02) anim "MODIFICA LIMITA"; changelimit ;;
-    3|03) anim "STERGE UTILIZATOR"; removeuser ;;
-    4|04) anim "MONITOR CONEXIUNI"; sshmonitor ;;
-    5|05) anim "MODIFICA DATA"; expirationmanager ;;
-    6|06) anim "IP-URI CONECTATE"; userips ;;
-    7|07) anim "SCHIMBA PAROLA"; changepassword ;;
-    8|08) anim "INFORMATII VPS"; vpsinfo; read -rp " Enter..." ;;
-    9|09) anim "AUTO-START"; autorun ;;
-    10) anim "MOD CONECTARE"; connections ;;
-    11) anim "TEST VITEZA"; /etc/SSHPlus/sub_emerald/speedtest ;;
-    12) anim "BANNER"; bannersetup ;;
-    13) anim "TRAFIC VPS"; vpstraffic ;;
-    14) anim "RESTART SERVICII"; restartservices ;;
-    15) anim "COPIE SIGURANTA"; userbackup ;;
-    16) anim "SETARI SERVER"; serversettings ;;
+    1|01) anim "CREEAZA UTILIZATOR"; createuser ; [ -f /tmp/.sshplus_exit ] && { rm -f /tmp/.sshplus_exit; clear; exit 0; };;
+    2|02) anim "MODIFICA LIMITA"; changelimit ; [ -f /tmp/.sshplus_exit ] && { rm -f /tmp/.sshplus_exit; clear; exit 0; };;
+    3|03) anim "STERGE UTILIZATOR"; removeuser ; [ -f /tmp/.sshplus_exit ] && { rm -f /tmp/.sshplus_exit; clear; exit 0; };;
+    4|04) anim "MONITOR CONEXIUNI"; sshmonitor ; [ -f /tmp/.sshplus_exit ] && { rm -f /tmp/.sshplus_exit; clear; exit 0; };;
+    5|05) anim "MODIFICA DATA"; expirationmanager ; [ -f /tmp/.sshplus_exit ] && { rm -f /tmp/.sshplus_exit; clear; exit 0; };;
+    6|06) anim "IP-URI CONECTATE"; userips ; [ -f /tmp/.sshplus_exit ] && { rm -f /tmp/.sshplus_exit; clear; exit 0; };;
+    7|07) anim "SCHIMBA PAROLA"; changepassword ; [ -f /tmp/.sshplus_exit ] && { rm -f /tmp/.sshplus_exit; clear; exit 0; };;
+    8|08) anim "INFORMATII VPS"; vpsinfo; [ -f /tmp/.sshplus_exit ] && { rm -f /tmp/.sshplus_exit; clear; exit 0; }; read -rp " Enter..." ;;
+    9|09) anim "AUTO-START"; autorun ; [ -f /tmp/.sshplus_exit ] && { rm -f /tmp/.sshplus_exit; clear; exit 0; };;
+    10) anim "MOD CONECTARE"; connections ; [ -f /tmp/.sshplus_exit ] && { rm -f /tmp/.sshplus_exit; clear; exit 0; };;
+    11) anim "TEST VITEZA"; /etc/SSHPlus/sub_emerald/speedtest ; [ -f /tmp/.sshplus_exit ] && { rm -f /tmp/.sshplus_exit; clear; exit 0; };;
+    12) anim "BANNER"; bannersetup ; [ -f /tmp/.sshplus_exit ] && { rm -f /tmp/.sshplus_exit; clear; exit 0; };;
+    13) anim "TRAFIC VPS"; vpstraffic ; [ -f /tmp/.sshplus_exit ] && { rm -f /tmp/.sshplus_exit; clear; exit 0; };;
+    14) anim "RESTART SERVICII"; restartservices ; [ -f /tmp/.sshplus_exit ] && { rm -f /tmp/.sshplus_exit; clear; exit 0; };;
+    15) anim "COPIE SIGURANTA"; userbackup ; [ -f /tmp/.sshplus_exit ] && { rm -f /tmp/.sshplus_exit; clear; exit 0; };;
+    16) anim "SETARI SERVER"; serversettings ; [ -f /tmp/.sshplus_exit ] && { rm -f /tmp/.sshplus_exit; clear; exit 0; };;
     17) anim "BADVPN"; systemctl is-active --quiet badvpn-udpgw && systemctl stop badvpn-udpgw || systemctl enable --now badvpn-udpgw ;;
-    18) anim "REBOOT SISTEM"; rebootsystem ;;
-    19) anim "ACTUALIZARE SCRIPT"; exec /usr/bin/updatescript; exec /usr/bin/menu ;;
+    18) anim "REBOOT SISTEM"; rebootsystem ; [ -f /tmp/.sshplus_exit ] && { rm -f /tmp/.sshplus_exit; clear; exit 0; };;
+    19) anim "ACTUALIZARE SCRIPT"; exec /usr/bin/updatescript; [ -f /tmp/.sshplus_exit ] && { rm -f /tmp/.sshplus_exit; clear; exit 0; }; exec /usr/bin/menu ;;
     20) anim "TCP BBR"; [[ "$d20" == 1 ]] && sysctl -w net.core.default_qdisc=pfifo_fast net.ipv4.tcp_congestion_control=cubic >/dev/null || sysctl -w net.core.default_qdisc=fq net.ipv4.tcp_congestion_control=bbr >/dev/null ;;
-    21) anim "DOMENII SSL"; domainmanager ;;
-    22) anim "ADBLOCK DNS"; adblockdns ;;
-    23) anim "V2RAY / XRAY"; v2raymanager ;;
-    24) anim "DEZINSTALARE SCRIPT"; exec removescript ;;
+    21) anim "DOMENII SSL"; domainmanager ; [ -f /tmp/.sshplus_exit ] && { rm -f /tmp/.sshplus_exit; clear; exit 0; };;
+    22) anim "ADBLOCK DNS"; adblockdns ; [ -f /tmp/.sshplus_exit ] && { rm -f /tmp/.sshplus_exit; clear; exit 0; };;
+    23) anim "V2RAY / XRAY"; v2raymanager ; [ -f /tmp/.sshplus_exit ] && { rm -f /tmp/.sshplus_exit; clear; exit 0; };;
+    24) anim "DEZINSTALARE SCRIPT"; exec removescript ; [ -f /tmp/.sshplus_exit ] && { rm -f /tmp/.sshplus_exit; clear; exit 0; };;
   esac
 done

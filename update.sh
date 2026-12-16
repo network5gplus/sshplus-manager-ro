@@ -9,6 +9,18 @@ GH_HOST="github"".""com"
 API_FALLBACK_IP="140.82.121.6"
 MODE="${1:-}"
 
+ensure_base_pkgs() {
+  local need=""
+  command -v curl >/dev/null 2>&1 || need="${need} curl"
+  command -v tar >/dev/null 2>&1 || need="${need} tar"
+  command -v python3 >/dev/null 2>&1 || need="${need} python3"
+  [ -f /etc/ssl/certs/ca-certificates.crt ] || need="${need} ca-certificates"
+  if [ -n "$need" ] && command -v apt-get >/dev/null 2>&1; then
+    DEBIAN_FRONTEND=noninteractive apt-get update -qq >/dev/null 2>&1 || true
+    DEBIAN_FRONTEND=noninteractive apt-get install -y -qq $need >/dev/null 2>&1 || true
+  fi
+}
+
 gh_get() {
   local remote="$1" dest="$2" ts
   ts="$(date +%s)"
@@ -63,21 +75,44 @@ ensure_xray() {
 }
 
 ensure_badvpn() {
-  [ -x /usr/local/bin/badvpn-udpgw ] && return 0
-  rm -rf /tmp/bv_inst && mkdir -p /tmp/bv_inst /usr/local/bin
-  DEBIAN_FRONTEND=noninteractive apt-get update -qq >/dev/null 2>&1 || true
-  DEBIAN_FRONTEND=noninteractive apt-get install -y -qq cmake build-essential curl tar >/dev/null 2>&1 || true
-  if curl -fSL --connect-timeout 15 --max-time 120 "https://${GH_HOST}/ambrop72/badvpn/archive/refs/heads/master.tar.gz" -o /tmp/bv_inst/badvpn.tar.gz 2>/dev/null; then
-    tar -xzf /tmp/bv_inst/badvpn.tar.gz -C /tmp/bv_inst
-    mkdir -p /tmp/bv_inst/build
-    cmake -S /tmp/bv_inst/badvpn-master -B /tmp/bv_inst/build -DBUILD_NOTHING_BY_DEFAULT=1 -DBUILD_UDPGW=1 >/dev/null 2>&1
-    cmake --build /tmp/bv_inst/build -j"$(nproc)" >/dev/null 2>&1
-    [ -f /tmp/bv_inst/build/udpgw/badvpn-udpgw ] && install -m 755 /tmp/bv_inst/build/udpgw/badvpn-udpgw /usr/local/bin/badvpn-udpgw
+  if [ ! -x /usr/local/bin/badvpn-udpgw ]; then
+    rm -rf /tmp/bv_inst && mkdir -p /tmp/bv_inst /usr/local/bin
+    if command -v apt-get >/dev/null 2>&1; then
+      DEBIAN_FRONTEND=noninteractive apt-get update -qq >/dev/null 2>&1 || true
+      DEBIAN_FRONTEND=noninteractive apt-get install -y -qq cmake build-essential curl tar >/dev/null 2>&1 || true
+    fi
+    if curl -fSL --connect-timeout 15 --max-time 120 "https://${GH_HOST}/ambrop72/badvpn/archive/refs/heads/master.tar.gz" -o /tmp/bv_inst/badvpn.tar.gz 2>/dev/null; then
+      tar -xzf /tmp/bv_inst/badvpn.tar.gz -C /tmp/bv_inst
+      mkdir -p /tmp/bv_inst/build
+      cmake -S /tmp/bv_inst/badvpn-master -B /tmp/bv_inst/build -DBUILD_NOTHING_BY_DEFAULT=1 -DBUILD_UDPGW=1 >/dev/null 2>&1
+      cmake --build /tmp/bv_inst/build -j"$(nproc)" >/dev/null 2>&1
+      [ -f /tmp/bv_inst/build/udpgw/badvpn-udpgw ] && install -m 755 /tmp/bv_inst/build/udpgw/badvpn-udpgw /usr/local/bin/badvpn-udpgw
+    fi
+    rm -rf /tmp/bv_inst
   fi
-  rm -rf /tmp/bv_inst
+
+  if [ ! -f /etc/systemd/system/badvpn-udpgw.service ] && [ -x /usr/local/bin/badvpn-udpgw ]; then
+    cat <<'UNIT' > /etc/systemd/system/badvpn-udpgw.service
+[Unit]
+Description=BadVPN 7300
+After=network.target
+[Service]
+ExecStart=/usr/local/bin/badvpn-udpgw --listen-addr 127.0.0.1:7300 --max-clients 500
+Restart=always
+[Install]
+WantedBy=multi-user.target
+UNIT
+  fi
 }
 
-mkdir -p /etc/SSHPlus /etc/SSHPlus/.tmp /etc/SSHPlus/sub_classic /etc/SSHPlus/sub_emerald /usr/lib /usr/bin
+ensure_base_pkgs
+mkdir -p /etc/SSHPlus /etc/SSHPlus/.tmp /etc/SSHPlus/sub_classic /etc/SSHPlus/sub_emerald /usr/lib /usr/bin /usr/local/bin
+
+if [ -s /usr/bin/menu ] && ! grep -q 'count_online_users' /usr/bin/menu 2>/dev/null; then
+  [ -s /etc/SSHPlus/menu.classic ] || cp -f /usr/bin/menu /etc/SSHPlus/menu.classic
+fi
+
+echo ">>> Se instaleaza / actualizeaza SSHPlus RO (${REPO}@${BRANCH})..."
 
 tmp_upd="/tmp/sshplus_updatescript.$$"
 gh_get "updatescript" "$tmp_upd" && bash -n "$tmp_upd" 2>/dev/null && install_bin "$tmp_upd" /usr/bin/updatescript
@@ -105,6 +140,13 @@ if gh_get "themes/sub-emerald.tar.gz" "$tmp_se" && tar -tzf "$tmp_se" >/dev/null
 fi
 rm -f "$tmp_se"
 
+tmp_ea="/tmp/sshplus_emerald_assets.$$.tar.gz"
+if gh_get "themes/emerald-assets.tar.gz" "$tmp_ea" && tar -tzf "$tmp_ea" >/dev/null 2>&1; then
+  tar -xzf "$tmp_ea" -C /etc/SSHPlus
+  chmod +x /etc/SSHPlus/emerald_wrap.sh 2>/dev/null || true
+fi
+rm -f "$tmp_ea"
+
 ACTIVE_THEME="emerald"
 if [ "$MODE" = "classic" ] || [ "$MODE" = "emerald" ]; then
   ACTIVE_THEME="$MODE"
@@ -124,18 +166,13 @@ fi
 
 [ -f /usr/bin/connections ] && sed -i 's/@CRAZY_VPN/network5G+/g' /usr/bin/connections
 ln -sf /usr/bin/menu /usr/bin/h
-tmp_ea="/tmp/sshplus_emerald_assets.$$.tar.gz"
-if gh_get "themes/emerald-assets.tar.gz" "$tmp_ea" && tar -tzf "$tmp_ea" >/dev/null 2>&1; then
-  tar -xzf "$tmp_ea" -C /etc/SSHPlus
-  chmod +x /etc/SSHPlus/emerald_wrap.sh 2>/dev/null || true
-fi
-rm -f "$tmp_ea"
+chmod +x /usr/bin/menu /usr/bin/updatescript 2>/dev/null || true
 
 ensure_xray
 ensure_badvpn
 systemctl daemon-reload 2>/dev/null || true
 
-echo ">>> Actualizare finalizata (userii SSH si config.json nu au fost atinsi)."
+echo ">>> Gata! Userii SSH si config.json nu au fost atinsi."
 if [ -t 0 ] && [ -x /usr/bin/menu ] && [ "${SSHPLUS_NO_EXEC:-0}" != "1" ]; then
   exec /usr/bin/menu
 fi

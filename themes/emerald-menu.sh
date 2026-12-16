@@ -6,15 +6,15 @@ if [ -f /tmp/.sshplus_exit ]; then
   clear
   exit 0
 fi
-set -T
-trap 'if [ -f /tmp/.sshplus_exit ]; then rm -f /tmp/.sshplus_exit; clear; exit 0; fi' DEBUG
+
+
 G='\033[1;32m'
 D='\033[0;32m'
 W='\033[1;37m'
 M='\033[38;5;245m'
 A='\033[1;37m'
 R='\033[0m'
-BADGE='\033[1;32mᴿ▂▄▆█\033[0m \033[48;5;48;1;38;5;16m[network5G+]\033[0m'
+BADGE='\033[1;32mᴿ▂▄▆█\033[0m [48;5;48;1;38;5;16m[network5G+]\033[0m'
 
 anim() {
   printf "${G}>>> %s...${R}\n" "$1"
@@ -22,6 +22,7 @@ anim() {
 
 set_width() {
   INNER="$1"
+  (( INNER > 56 )) && INNER=56
   printf -v LINE "%*s" "$((INNER + 2))" ""; LINE="${LINE// /─}"
 }
 
@@ -33,6 +34,22 @@ row() {
   pad=$(( INNER - ${#plain} ))
   (( pad < 0 )) && pad=0
   printf "${D}│${R} %b%*s ${D}│${R}\n" "$styled" "$pad" ""
+}
+
+_dot_for() {
+  local id="$1" active=0
+  case "$id" in
+    17) systemctl is-active --quiet badvpn-udpgw 2>/dev/null && active=1 ;;
+    20) [[ "$(< /proc/sys/net/ipv4/tcp_congestion_control)" == "bbr" ]] && active=1 ;;
+    22) systemctl is-active --quiet sshplus-adblock.service 2>/dev/null && active=1 ;;
+    23) (systemctl is-active --quiet xray 2>/dev/null || systemctl is-active --quiet v2ray 2>/dev/null) && active=1 ;;
+    *) return 0 ;;
+  esac
+  if (( active == 1 )); then
+    printf '%b' "${G}●${R}"
+  else
+    printf '%b' '[1;38;5;203m●[0m'
+  fi
 }
 
 row_lr() {
@@ -71,32 +88,50 @@ ITEMS=(
   "[24] DEZINSTALARE SCRIPT"
 )
 
+
+svc_dot() {
+  local idx="$1" on=0
+  case "$idx" in
+    17) (systemctl is-active --quiet badvpn-udpgw 2>/dev/null || pgrep -x badvpn-udpgw >/dev/null 2>&1) && on=1 ;;
+    20) [[ "$(sysctl -n net.ipv4.tcp_congestion_control 2>/dev/null)" == "bbr" ]] && on=1 ;;
+    22) systemctl is-active --quiet sshplus-adblock 2>/dev/null && on=1 ;;
+    23) systemctl is-active --quiet xray 2>/dev/null && on=1 ;;
+    *) return 0 ;;
+  esac
+  if (( on == 1 )); then
+    printf "%s●%s" "${G}" "${R}"
+  else
+    printf "\033[1;31m●%s" "${R}"
+  fi
+}
+
 fmt_item_1c() {
-  local idx="$1" txt name
+  local idx="$1" txt name dot
   txt="${ITEMS[$idx]}"
   name="${txt:5}"
-  if [[ "$idx" == "17" || "$idx" == "20" || "$idx" == "22" || "$idx" == "23" ]]; then
-    row "$txt ●" "${G}[$(printf '%02d' "$idx")]${R} ${W}${name}${R} ${G}●${R}"
+  dot="$(_dot_for "$idx")"
+  if [[ -n "$dot" ]]; then
+    row "$txt ●" "${G}[$(printf '%02d' "$idx")]${R} ${W}${name}${R} ${dot}"
   else
     row "$txt" "${G}[$(printf '%02d' "$idx")]${R} ${W}${name}${R}"
   fi
 }
 
 fmt_pair_2c() {
-  local li="$1" ri="$2" lt rt ln rn ldot="" rdot="" lplain rplain lstyled rstyled col_w pad
+  local li="$1" ri="$2" lt rt ln rn ldot="" rdot="" ldc="" rdc="" lplain rplain lstyled rstyled col_w pad
   lt="${ITEMS[$li]}"; ln="${lt:5}"
   rt="${ITEMS[$ri]}"; rn="${rt:5}"
-  [[ "$li" == "17" || "$li" == "20" || "$li" == "22" || "$li" == "23" ]] && ldot=" ●"
-  [[ "$ri" == "17" || "$ri" == "20" || "$ri" == "22" || "$ri" == "23" ]] && rdot=" ●"
+  ldc="$(_dot_for "$li")"; [[ -n "$ldc" ]] && ldot=" ●"
+  rdc="$(_dot_for "$ri")"; [[ -n "$rdc" ]] && rdot=" ●"
   lplain="${lt}${ldot}"
   rplain="${rt}${rdot}"
-  lstyled="${G}[$(printf '%02d' "$li")]${R} ${W}${ln}${R}${ldot:+ ${G}●${R}}"
-  rstyled="${G}[$(printf '%02d' "$ri")]${R} ${W}${rn}${R}${rdot:+ ${G}●${R}}"
+  lstyled="${G}[$(printf '%02d' "$li")]${R} ${W}${ln}${R}${ldc:+ ${ldc}}"
+  rstyled="${G}[$(printf '%02d' "$ri")]${R} ${W}${rn}${R}${rdc:+ ${rdc}}"
   col_w=$(( (INNER + 2) / 2 ))
   pad=$(( col_w - ${#lplain} ))
   (( pad < 1 )) && pad=1
   row "$(printf '%s%*s%s' "$lplain" "$pad" '' "$rplain")" \
-      "${lstyled}$(printf '%*s' "$pad" '')${rstyled}"
+      "$(printf '%b%*s%b' "$lstyled" "$pad" '' "$rstyled")"
 }
 
 count_online_users() {
@@ -253,7 +288,7 @@ while true; do
     17) anim "BADVPN"; systemctl is-active --quiet badvpn-udpgw && systemctl stop badvpn-udpgw || systemctl enable --now badvpn-udpgw ;;
     18) anim "REBOOT SISTEM"; rebootsystem ; [ -f /tmp/.sshplus_exit ] && { rm -f /tmp/.sshplus_exit; clear; exit 0; };;
     19) anim "ACTUALIZARE SCRIPT"; exec /usr/bin/updatescript; [ -f /tmp/.sshplus_exit ] && { rm -f /tmp/.sshplus_exit; clear; exit 0; }; exec /usr/bin/menu ;;
-    20) anim "TCP BBR"; [[ "$d20" == 1 ]] && sysctl -w net.core.default_qdisc=pfifo_fast net.ipv4.tcp_congestion_control=cubic >/dev/null || sysctl -w net.core.default_qdisc=fq net.ipv4.tcp_congestion_control=bbr >/dev/null ;;
+    20) anim "TCP BBR"; [[ "$(sysctl -n net.ipv4.tcp_congestion_control 2>/dev/null)" == "bbr" ]] && sysctl -w net.core.default_qdisc=pfifo_fast net.ipv4.tcp_congestion_control=cubic >/dev/null || sysctl -w net.core.default_qdisc=fq net.ipv4.tcp_congestion_control=bbr >/dev/null ;;
     21) anim "DOMENII SSL"; domainmanager ; [ -f /tmp/.sshplus_exit ] && { rm -f /tmp/.sshplus_exit; clear; exit 0; };;
     22) anim "ADBLOCK DNS"; adblockdns ; [ -f /tmp/.sshplus_exit ] && { rm -f /tmp/.sshplus_exit; clear; exit 0; };;
     23) anim "V2RAY / XRAY"; v2raymanager ; [ -f /tmp/.sshplus_exit ] && { rm -f /tmp/.sshplus_exit; clear; exit 0; };;

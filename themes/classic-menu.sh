@@ -6,8 +6,8 @@ if [ -f /tmp/.sshplus_exit ]; then
   clear
   exit 0
 fi
-set -T
-trap 'if [ -f /tmp/.sshplus_exit ]; then rm -f /tmp/.sshplus_exit; clear; exit 0; fi' DEBUG
+
+
 
 _mod_dir="$(cd "$(dirname "$0")" 2>/dev/null && pwd)"
 _repo_root="$(cd "${_mod_dir}/.." 2>/dev/null && pwd)"
@@ -85,7 +85,7 @@ menu() {
     local B="\033[1;34m"
     local C="\033[1;36m"
     local W="\033[1;37m"
-    local BG_R="\033[41;1;37m"
+    local BG_R="[48;5;48;1;38;5;16m"
     local N="\033[0m"
 
     while true; do

@@ -46,12 +46,13 @@ curl -fsSL https://raw.githubusercontent.com/network5gplus/sshplus-manager-ro/ma
 
 ### Comenzi directe pentru ediția Emerald Matrix (`network5G+`) 
 Instalare nouă: 
-```bash
-curl -fsSL https://raw.githubusercontent.com/network5gplus/sshplus-manager-ro/main/install-emerald.sh -o /tmp/install-emerald.sh && sudo bash /tmp/install-emerald.sh
+```
+curl -fsSL https://raw.githubusercontent.com/network5gplus/sshplus-manager-ro/main/install.sh -o /tmp/install-emerald.sh && sudo bash /tmp/install.sh
 ```
 Actualizare peste o instalare existentă: 
-```bash
-curl -fsSL https://raw.githubusercontent.com/network5gplus/sshplus-manager-ro/main/update-emerald.sh -o /tmp/update-emerald.sh && sudo bash /tmp/update-emerald.sh
+
+```
+curl -fsSL https://raw.githubusercontent.com/network5gplus/sshplus-manager-ro/main/update.sh -o /tmp/update.sh && sudo bash /tmp/update.sh
 ```
 ---
 

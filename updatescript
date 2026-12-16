@@ -1,0 +1,98 @@
+#!/bin/bash
+
+VERDE='\033[1;38;2;0;230;118m'
+DIM='\033[0;38;2;0;155;95m'
+CYAN='\033[1;38;2;0;229;255m'
+ALB='\033[0;38;2;218;242;232m'
+BADGE='\033[1;38;2;0;0;0;48;2;0;230;118m'
+RESET='\033[0m'
+
+W=$(grep -oE '┌─+┐' /etc/SSHPlus/menu.emerald 2>/dev/null | head -n1 | wc -m)
+W=58
+[[ $W -lt 60 || $W -gt 120 ]] && W=58
+INNER=$((W - 2))
+printf -v BAR '%*s' "$INNER" ''
+BAR="${BAR// /─}"
+
+center_line() {
+  local col="$1"
+  local txt="$2"
+  local pad_l=$(( (INNER - ${#txt}) / 2 ))
+  [[ $pad_l -lt 0 ]] && pad_l=0
+  local pad_r=$(( INNER - ${#txt} - pad_l ))
+  [[ $pad_r -lt 0 ]] && pad_r=0
+  echo -e "${DIM}│${col}$(printf '%*s' "$pad_l" '')${txt}$(printf '%*s' "$pad_r" '')${DIM}│${RESET}"
+}
+
+while true; do
+  clear
+  echo -e "${DIM}┌${BAR}┐${RESET}"
+  center_line "$VERDE" ""
+  center_line "$VERDE" "S S H P L U S"
+  center_line "$DIM"   "──────── ✦ ────────"
+  center_line "$CYAN"  "M A N A G E R  2 . 5 0"
+  center_line "$VERDE" ""
+  echo -e "${DIM}├${BAR}┤${RESET}"
+  left=" RO PRO EDITION"
+  badge="[network5G+]"
+  gap=$((INNER - ${#left} - ${#badge} - 1))
+  [[ $gap -lt 1 ]] && gap=1
+  echo -e "${DIM}│${ALB}${left}$(printf '%*s' "$gap" '')${BADGE}${badge}${RESET} ${DIM}│${RESET}"
+  echo -e "${DIM}└${BAR}┘${RESET}"
+  echo ""
+  echo -e "${DIM}┌${BAR}┐${RESET}"
+  col_w=$((INNER / 2))
+  c1=" [01] CLASSIC MENU"
+  c3="[03] UPDATE"
+  c2=" [02] EMERALD MENU"
+  g1=$((col_w - ${#c1}))
+  g3=$((INNER - col_w - ${#c3}))
+  g2=$((INNER - ${#c2}))
+  echo -e "${DIM}│${VERDE} [01]${ALB} CLASSIC MENU$(printf '%*s' "$g1" '')${VERDE}[03]${ALB} UPDATE$(printf '%*s' "$g3" '')${DIM}│${RESET}"
+  echo -e "${DIM}│${VERDE} [02]${ALB} EMERALD MENU$(printf '%*s' "$g2" '')${DIM}│${RESET}"
+  echo -e "${DIM}└${BAR}┘${RESET}"
+  echo ""
+  echo -e "${DIM}┌${BAR}┐${RESET}"
+  f_l=" [0] INAPOI"
+  f_r="[00] IESIRE <<<"
+  f_g=$((INNER - ${#f_l} - ${#f_r} - 1))
+  [[ $f_g -lt 1 ]] && f_g=1
+  echo -e "${DIM}│${VERDE} [0]${ALB} INAPOI$(printf '%*s' "$f_g" '')${VERDE}[00]${ALB} IESIRE <<< ${DIM}│${RESET}"
+  echo -e "${DIM}└${BAR}┘${RESET}"
+  echo ""
+  read -rp "$(echo -e "${ALB}ALEGE OPTIUNEA > ${RESET}")" opt
+  case "$opt" in
+    1|01)
+      cp -f /etc/SSHPlus/menu.classic /usr/bin/menu
+      chmod +x /usr/bin/menu
+      echo -e "${VERDE}>>> Tema CLASSIC activata (userii nu au fost atinsi).${RESET}"
+      sleep 1
+      exec /usr/bin/menu
+      ;;
+    2|02)
+      cp -f /etc/SSHPlus/menu.emerald /usr/bin/menu
+      chmod +x /usr/bin/menu
+      echo -e "${VERDE}>>> Tema EMERALD activata (userii nu au fost atinsi).${RESET}"
+      sleep 1
+      exec /usr/bin/menu
+      ;;
+    3|03)
+      echo -e "${VERDE}>>> Se actualizeaza ambele teme...${RESET}"
+      bash <(curl -fsSL https://githubusercontent.com)
+      exec /usr/bin/menu
+      ;;
+    0)
+      exec /usr/bin/menu
+      ;;
+    00)
+      rm -f /tmp/.sshplus_exit
+      touch /tmp/.sshplus_exit
+      clear
+      exit 0
+      ;;
+    *)
+      echo -e "${CYAN}>>> Optiune invalida.${RESET}"
+      sleep 1
+      ;;
+  esac
+done

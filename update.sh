@@ -165,6 +165,11 @@ elif [ -s /etc/SSHPlus/menu.emerald ]; then
 fi
 
 [ -f /usr/bin/connections ] && sed -i 's/@CRAZY_VPN/network5G+/g' /usr/bin/connections
+if [ -f /usr/lib/licence ]; then
+  sed -i 's/@CRAZY_VPN/network5G+/g' /usr/lib/licence
+else
+  printf 'by: network5G+\n' > /usr/lib/licence
+fi
 ln -sf /usr/bin/menu /usr/bin/h
 chmod +x /usr/bin/menu /usr/bin/updatescript 2>/dev/null || true
 

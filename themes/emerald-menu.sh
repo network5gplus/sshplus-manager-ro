@@ -235,6 +235,7 @@ while true; do
     sep_top
     row "$(printf '%-*s │ %-*s │ %-*s' "$C1" 'SISTEM' "$C2" 'MEMORIE RAM' "$C3" 'PROCESOR')" \
         "${G}$(printf '%-*s' "$C1" 'SISTEM')${R} ${D}│${R} ${G}$(printf '%-*s' "$C2" 'MEMORIE RAM')${R} ${D}│${R} ${G}$(printf '%-*s' "$C3" 'PROCESOR')${R}"
+    read -r _CS_ON _CS_TOT < <(/etc/SSHPlus/count_stats.sh 2>/dev/null || echo "0 0")
     row "$(printf '%-*s │ %-*s │ %-*s' "$C1" "OS: ${OS_NAME}" "$C2" "TOTAL: ${RAM_TOT}" "$C3" "NUCLEE: ${CPU_CORES}")" \
         "${W}$(printf '%-*s' "$C1" "OS: ${OS_NAME}")${R} ${D}│${R} ${W}$(printf '%-*s' "$C2" "TOTAL: ${RAM_TOT}")${R} ${D}│${R} ${W}$(printf '%-*s' "$C3" "NUCLEE: ${CPU_CORES}")${R}"
     row "$(printf '%-*s │ %-*s │ %-*s' "$C1" "ORA: ${NOW_TIME}" "$C2" "UTILIZAT: ${RAM_PCT}" "$C3" "UTILIZAT: ${CPU_PCT}")" \
@@ -246,8 +247,9 @@ while true; do
     S2=$(( INNER / 3 ))
     S3=$(( INNER - S1 - S2 ))
     sep_top
-    row "$(printf '%-*s%-*s%-*s' "$S1" "CONECTATI: ${U_ONLINE}" "$S2" "EXPIRATI: ${U_EXP}" "$S3" "TOTAL: ${U_TOT}")" \
-        "${G}$(printf '%-*s' "$S1" "CONECTATI: ${U_ONLINE}")${R}${G}$(printf '%-*s' "$S2" "EXPIRATI: ${U_EXP}")${R}${G}$(printf '%-*s' "$S3" "TOTAL: ${U_TOT}")${R}"
+    read -r _CS_ON _CS_TOT < <(/etc/SSHPlus/count_stats.sh 2>/dev/null || echo "0 0")
+    row "$(printf '%-*s%-*s%-*s' "$S1" "CONECTATI: ${_CS_ON}" "$S2" "EXPIRATI: ${U_EXP}" "$S3" "TOTAL: ${_CS_TOT}")" \
+        "${G}$(printf '%-*s' "$S1" "CONECTATI: ${_CS_ON}")${R}${G}$(printf '%-*s' "$S2" "EXPIRATI: ${U_EXP}")${R}${G}$(printf '%-*s' "$S3" "TOTAL: ${_CS_TOT}")${R}"
     sep_bot
     printf "\n"
 

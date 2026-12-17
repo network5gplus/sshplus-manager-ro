@@ -243,7 +243,8 @@ except Exception:
                 _expuser=$(( ${_expuser:-0} + ${_vx_exp:-0} ))
                 _tuser=$(( ${_tuser:-0} + ${_vx_tot:-0} ))
             fi
-            printf "  ${G}Conectați:${W} %-*s ${R}Expirați:${W} %-*s ${Y}Total:${W} %s\n" $((_cw - 13)) "$_onli" $((_cw - 11)) "$_expuser" "$_tuser"
+    read -r _CS_ON _CS_TOT < <(/etc/SSHPlus/count_stats.sh 2>/dev/null || echo "0 0")
+            printf "  ${G}Conectați:${_CS_ON} %-*s ${R}Expirați:${W} %-*s ${Y}Total:${_CS_TOT} %s\n" $((_cw - 13)) "$_onli" $((_cw - 11)) "$_expuser" "$_tuser"
             echo -e "${B}${_line}${N}"
             echo ""
             if systemctl is-active --quiet xray 2>/dev/null; then _xry_st="${G}●${N}"; else _xry_st="${R}●${N}"; fi

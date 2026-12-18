@@ -9,6 +9,19 @@ GH_HOST="github"".""com"
 API_FALLBACK_IP="140.82.121.6"
 MODE="${1:-}"
 
+pkg_hash() {
+  sha256sum \
+    /usr/bin/updatescript \
+    /etc/SSHPlus/menu.classic \
+    /etc/SSHPlus/menu.emerald \
+    /etc/SSHPlus/theme.sh \
+    /etc/SSHPlus/count_stats.sh \
+    /usr/bin/menu \
+    /usr/bin/connections \
+    /usr/bin/v2raymanager \
+    2>/dev/null | sha256sum | awk '{print $1}'
+}
+
 ensure_base_pkgs() {
   local need=""
   command -v curl >/dev/null 2>&1 || need="${need} curl"
@@ -108,28 +121,50 @@ UNIT
 ensure_base_pkgs
 mkdir -p /etc/SSHPlus /etc/SSHPlus/.tmp /etc/SSHPlus/sub_classic /etc/SSHPlus/sub_emerald /usr/lib /usr/bin /usr/local/bin
 
+BEFORE_HASH="$(pkg_hash)"
+DL_OK=0
+DL_FAIL=0
+
 if [ -s /usr/bin/menu ] && ! grep -q 'count_online_users' /usr/bin/menu 2>/dev/null; then
   [ -s /etc/SSHPlus/menu.classic ] || cp -f /usr/bin/menu /etc/SSHPlus/menu.classic
 fi
 
-echo ">>> Se instaleaza / actualizeaza SSHPlus RO (${REPO}@${BRANCH})..."
+echo ">>> Se verifica / actualizeaza SSHPlus (${REPO}@${BRANCH})..."
 
 tmp_upd="/tmp/sshplus_updatescript.$$"
-gh_get "updatescript" "$tmp_upd" && bash -n "$tmp_upd" 2>/dev/null && install_bin "$tmp_upd" /usr/bin/updatescript
+if gh_get "updatescript" "$tmp_upd" && bash -n "$tmp_upd" 2>/dev/null; then
+  install_bin "$tmp_upd" /usr/bin/updatescript
+  DL_OK=$((DL_OK + 1))
+else
+  DL_FAIL=$((DL_FAIL + 1))
+fi
 rm -f "$tmp_upd"
 
 tmp_cm="/tmp/sshplus_classic_menu.$$"
-gh_get "themes/classic-menu.sh" "$tmp_cm" && bash -n "$tmp_cm" 2>/dev/null && install_bin "$tmp_cm" /etc/SSHPlus/menu.classic
+if gh_get "themes/classic-menu.sh" "$tmp_cm" && bash -n "$tmp_cm" 2>/dev/null; then
+  install_bin "$tmp_cm" /etc/SSHPlus/menu.classic
+  DL_OK=$((DL_OK + 1))
+else
+  DL_FAIL=$((DL_FAIL + 1))
+fi
 rm -f "$tmp_cm"
 
 tmp_em="/tmp/sshplus_emerald_menu.$$"
-gh_get "themes/emerald-menu.sh" "$tmp_em" && bash -n "$tmp_em" 2>/dev/null && install_bin "$tmp_em" /etc/SSHPlus/menu.emerald
+if gh_get "themes/emerald-menu.sh" "$tmp_em" && bash -n "$tmp_em" 2>/dev/null; then
+  install_bin "$tmp_em" /etc/SSHPlus/menu.emerald
+  DL_OK=$((DL_OK + 1))
+else
+  DL_FAIL=$((DL_FAIL + 1))
+fi
 rm -f "$tmp_em"
 
 tmp_sc="/tmp/sshplus_sub_classic.$$.tar.gz"
 if gh_get "themes/sub-classic.tar.gz" "$tmp_sc" && tar -tzf "$tmp_sc" >/dev/null 2>&1; then
   rm -rf /etc/SSHPlus/sub_classic/*
   tar -xzf "$tmp_sc" -C /etc/SSHPlus
+  DL_OK=$((DL_OK + 1))
+else
+  DL_FAIL=$((DL_FAIL + 1))
 fi
 rm -f "$tmp_sc"
 
@@ -137,6 +172,9 @@ tmp_se="/tmp/sshplus_sub_emerald.$$.tar.gz"
 if gh_get "themes/sub-emerald.tar.gz" "$tmp_se" && tar -tzf "$tmp_se" >/dev/null 2>&1; then
   rm -rf /etc/SSHPlus/sub_emerald/*
   tar -xzf "$tmp_se" -C /etc/SSHPlus
+  DL_OK=$((DL_OK + 1))
+else
+  DL_FAIL=$((DL_FAIL + 1))
 fi
 rm -f "$tmp_se"
 
@@ -144,6 +182,9 @@ tmp_ea="/tmp/sshplus_emerald_assets.$$.tar.gz"
 if gh_get "themes/emerald-assets.tar.gz" "$tmp_ea" && tar -tzf "$tmp_ea" >/dev/null 2>&1; then
   tar -xzf "$tmp_ea" -C /etc/SSHPlus
   chmod +x /etc/SSHPlus/emerald_wrap.sh 2>/dev/null || true
+  DL_OK=$((DL_OK + 1))
+else
+  DL_FAIL=$((DL_FAIL + 1))
 fi
 rm -f "$tmp_ea"
 
@@ -164,6 +205,10 @@ elif [ -s /etc/SSHPlus/menu.emerald ]; then
   sync_subdir /etc/SSHPlus/sub_emerald
 fi
 
+# Aliniaza si eventuale copii de updatescript din sub_classic/sub_emerald (indiferent de limba anterioara)
+cp -f /usr/bin/updatescript /etc/SSHPlus/sub_classic/updatescript 2>/dev/null || true
+cp -f /usr/bin/updatescript /etc/SSHPlus/sub_emerald/updatescript 2>/dev/null || true
+
 [ -f /usr/bin/connections ] && sed -i 's/@CRAZY_VPN/network5G+/g' /usr/bin/connections
 if [ -f /usr/lib/licence ]; then
   sed -i 's/@CRAZY_VPN/network5G+/g' /usr/lib/licence
@@ -177,7 +222,18 @@ ensure_xray
 ensure_badvpn
 systemctl daemon-reload 2>/dev/null || true
 
-echo ">>> Gata! Userii SSH si config.json nu au fost atinsi."
+AFTER_HASH="$(pkg_hash)"
+if [ "$DL_OK" -eq 0 ]; then
+  echo "EROARE" > /tmp/.sshplus_upd_status
+  echo ">>> EROARE: Nu s-a putut contacta GitHub (verificati conexiunea)."
+elif [ "$BEFORE_HASH" != "$AFTER_HASH" ]; then
+  echo "UPDATED" > /tmp/.sshplus_upd_status
+  echo ">>> ACTUALIZARE NOUA INSTALATA (${DL_OK} pachete verificate; userii SSH si config.json neatinse)."
+else
+  echo "UPTODATE" > /tmp/.sshplus_upd_status
+  echo ">>> SCRIPTUL ESTE DEJA LA ZI (${DL_OK} pachete verificate; nicio modificare noua pe GitHub)."
+fi
+
 if [ -t 0 ] && [ -x /usr/bin/menu ] && [ "${SSHPLUS_NO_EXEC:-0}" != "1" ]; then
   exec /usr/bin/menu
 fi

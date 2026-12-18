@@ -77,9 +77,25 @@ while true; do
       exec /usr/bin/menu
       ;;
     3|03)
-      echo -e "${VERDE}>>> Se actualizeaza ambele teme...${RESET}"
-      bash <(curl -fsSL https://githubusercontent.com)
-      exec /usr/bin/menu
+      echo -e "${VERDE}>>> Se verifica actualizarile pe GitHub...${RESET}"
+      RAW_H="raw"".""githubusercontent"".""com"
+      API_H="api"".""github"".""com"
+      R="network5gplus/sshplus-manager-ro"
+      TS="$(date +%s)"
+      rm -f /tmp/update.sh /tmp/.sshplus_upd_status
+      if curl -fsSL --connect-timeout 10 --max-time 60 "https://${RAW_H}/${R}/main/update.sh?v=${TS}" -o /tmp/update.sh 2>/dev/null ||          curl -fsSL --connect-timeout 10 --max-time 60 -H "Accept: application/vnd.github.raw" "https://${API_H}/repos/${R}/contents/update.sh?ref=main&v=${TS}" -o /tmp/update.sh 2>/dev/null ||          curl -fsSL --connect-timeout 10 --max-time 60 --resolve "${API_H}:443:140.82.121.6" -H "Accept: application/vnd.github.raw" "https://${API_H}/repos/${R}/contents/update.sh?ref=main&v=${TS}" -o /tmp/update.sh; then
+        SSHPLUS_NO_EXEC=1 bash /tmp/update.sh
+        rm -f /tmp/update.sh
+        case "$(cat /tmp/.sshplus_upd_status 2>/dev/null)" in
+          UPDATED)  echo -e "\n${VERDE}● A aparut o noua actualizare si a fost instalata!${RESET}" ;;
+          UPTODATE) echo -e "\n${CYAN}● Scriptul este deja la zi (ultima versiune de pe GitHub).${RESET}" ;;
+          *)        echo -e "\n\033[1;31m● Eroare la descarcarea pachetelor de pe GitHub.${RESET}" ;;
+        esac
+      else
+        echo -e "\n\033[1;31m● Nu s-a putut descarca update.sh de pe GitHub.${RESET}"
+      fi
+      read -rp " Apasa Enter pentru a continua..." _
+      exec /usr/bin/updatescript
       ;;
     0)
       exec /usr/bin/menu

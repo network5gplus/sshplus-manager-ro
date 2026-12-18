@@ -23,6 +23,13 @@ anim() {
 set_width() {
   INNER="$1"
   (( INNER > 56 )) && INNER=56
+
+_term_cols="$(tput cols 2>/dev/null || echo "${COLUMNS:-60}")"
+[[ "$_term_cols" =~ ^[0-9]+$ ]] || _term_cols=60
+_max_in=$(( _term_cols - 4 ))
+(( _max_in < 36 )) && _max_in=36
+(( INNER > _max_in )) && INNER="$_max_in"
+
   printf -v LINE "%*s" "$((INNER + 2))" ""; LINE="${LINE// /─}"
 }
 
@@ -71,7 +78,7 @@ ITEMS=(
   "[07] SCHIMBA PAROLA"
   "[08] INFORMATII VPS"
   "[09] AUTO-START"
-  "[10] MOD CONECTARE (PORTURI)"
+  "[10] MOD CONECTARE"
   "[11] TEST VITEZA"
   "[12] BANNER"
   "[13] TRAFIC VPS"
@@ -160,6 +167,8 @@ count_online_users() {
 }
 
 while true; do
+  MENU_COLS="$(tr -d "[:space:]" < /etc/SSHPlus/.cols 2>/dev/null || echo 2)"
+  [[ "$MENU_COLS" == "1" ]] || MENU_COLS="2"
   CUR_COLS="$(stty size </dev/tty 2>/dev/null | awk '{print $2}')"
   [[ ! "$CUR_COLS" =~ ^[0-9]+$ ]] && CUR_COLS="${COLUMNS:-62}"
   if [[ -f /etc/SSHPlus/.cols ]]; then
@@ -203,8 +212,9 @@ while true; do
     printf "\n"
 
     sep_top
-    row "On: ${U_ONLINE} | Exp: ${U_EXP} | TOTAL: ${U_TOT}" \
-        "${G}On:${R} ${W}${U_ONLINE}${R} ${D}│${R} ${G}Exp:${R} ${W}${U_EXP}${R} ${D}│${R} ${G}TOTAL:${R} ${W}${U_TOT}${R}"
+    read -r _CS_ON _CS_TOT < <(/etc/SSHPlus/count_stats.sh 2>/dev/null || echo "0 0")
+    row "On: ${_CS_ON} | Exp: ${U_EXP} | TOTAL: ${_CS_TOT}" \
+        "${G}On: ${_CS_ON}${R} ${D}│${R} ${G}Exp: ${U_EXP}${R} ${D}│${R} ${G}TOTAL: ${_CS_TOT}${R}"
     sep_bot
     printf "\n"
 
@@ -217,7 +227,7 @@ while true; do
     printf "\n"
 
     sep_top
-    row_lr "[00] IESIRE <<<" "${G}[00]${R} ${W}IESIRE <<<${R}" "[S] 2 COL" "${G}[S]${R} ${W}2 COL${R}"
+    row_lr "[00] IESIRE <<<" "${G}[00]${R} ${W}IESIRE <<<${R}" "[S] 2/2" "${G}[S]${R} ${W}2/2${R}"
     sep_bot
   else
     TARGET_W=$(( CUR_COLS - 4 ))
@@ -235,7 +245,6 @@ while true; do
     sep_top
     row "$(printf '%-*s │ %-*s │ %-*s' "$C1" 'SISTEM' "$C2" 'MEMORIE RAM' "$C3" 'PROCESOR')" \
         "${G}$(printf '%-*s' "$C1" 'SISTEM')${R} ${D}│${R} ${G}$(printf '%-*s' "$C2" 'MEMORIE RAM')${R} ${D}│${R} ${G}$(printf '%-*s' "$C3" 'PROCESOR')${R}"
-    read -r _CS_ON _CS_TOT < <(/etc/SSHPlus/count_stats.sh 2>/dev/null || echo "0 0")
     row "$(printf '%-*s │ %-*s │ %-*s' "$C1" "OS: ${OS_NAME}" "$C2" "TOTAL: ${RAM_TOT}" "$C3" "NUCLEE: ${CPU_CORES}")" \
         "${W}$(printf '%-*s' "$C1" "OS: ${OS_NAME}")${R} ${D}│${R} ${W}$(printf '%-*s' "$C2" "TOTAL: ${RAM_TOT}")${R} ${D}│${R} ${W}$(printf '%-*s' "$C3" "NUCLEE: ${CPU_CORES}")${R}"
     row "$(printf '%-*s │ %-*s │ %-*s' "$C1" "ORA: ${NOW_TIME}" "$C2" "UTILIZAT: ${RAM_PCT}" "$C3" "UTILIZAT: ${CPU_PCT}")" \
@@ -261,7 +270,7 @@ while true; do
     printf "\n"
 
     sep_top
-    row_lr "[00] IESIRE <<<" "${G}[00]${R} ${W}IESIRE <<<${R}" "[S] 1 COL" "${G}[S]${R} ${W}1 COL${R}"
+    row_lr "[00] IESIRE <<<" "${G}[00]${R} ${W}IESIRE <<<${R}" "[S] 1/2" "${G}[S]${R} ${W}1/2${R}"
     sep_bot
   fi
 

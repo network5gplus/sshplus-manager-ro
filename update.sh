@@ -39,9 +39,9 @@ gh_get() {
   ts="$(date +%s)"
   rm -f "$dest"
 
-  curl -fSL --connect-timeout 10 --max-time 60 "https://${RAW_HOST}/${REPO}/${BRANCH}/${remote}?v=${ts}" -o "$dest" 2>/dev/null && [ -s "$dest" ] && return 0
-  curl -fSL --connect-timeout 10 --max-time 60 -H "Accept: application/vnd.github.raw" "https://${API_HOST}/repos/${REPO}/contents/${remote}?ref=${BRANCH}&v=${ts}" -o "$dest" 2>/dev/null && [ -s "$dest" ] && return 0
-  curl -fSL --connect-timeout 10 --max-time 60 --resolve "${API_HOST}:443:${API_FALLBACK_IP}" -H "Accept: application/vnd.github.raw" "https://${API_HOST}/repos/${REPO}/contents/${remote}?ref=${BRANCH}&v=${ts}" -o "$dest" && [ -s "$dest" ] && return 0
+  curl -fsSL --connect-timeout 5 --max-time 25 "https://${RAW_HOST}/${REPO}/${BRANCH}/${remote}?v=${ts}" -o "$dest" 2>/dev/null && [ -s "$dest" ] && return 0
+  curl -fsSL --connect-timeout 5 --max-time 25 -H "Accept: application/vnd.github.raw" "https://${API_HOST}/repos/${REPO}/contents/${remote}?ref=${BRANCH}&v=${ts}" -o "$dest" 2>/dev/null && [ -s "$dest" ] && return 0
+  curl -fsSL --connect-timeout 5 --max-time 25 --resolve "${API_HOST}:443:${API_FALLBACK_IP}" -H "Accept: application/vnd.github.raw" "https://${API_HOST}/repos/${REPO}/contents/${remote}?ref=${BRANCH}&v=${ts}" -o "$dest" && [ -s "$dest" ] && return 0
 
   rm -f "$dest"
   return 1
@@ -88,7 +88,11 @@ ensure_xray() {
 }
 
 ensure_badvpn() {
+  if [ ! -x /usr/local/bin/badvpn-udpgw ] && [ -x /usr/bin/badvpn-udpgw ]; then
+    ln -sf /usr/bin/badvpn-udpgw /usr/local/bin/badvpn-udpgw
+  fi
   if [ ! -x /usr/local/bin/badvpn-udpgw ]; then
+    echo ">>> Se compileaza badvpn-udpgw (poate dura 1-2 minute prima data)..."
     rm -rf /tmp/bv_inst && mkdir -p /tmp/bv_inst /usr/local/bin
     if command -v apt-get >/dev/null 2>&1; then
       DEBIAN_FRONTEND=noninteractive apt-get update -qq >/dev/null 2>&1 || true

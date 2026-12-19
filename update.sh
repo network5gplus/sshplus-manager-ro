@@ -250,10 +250,68 @@ systemctl daemon-reload >/dev/null 2>&1 || true
 show_bar 100
 printf '\n'
 
+SYS_CHANGED=0
+GUARD_PATH="/usr/local/sbin/dns-safety-guard.sh"
+GUARD_TMP="$(mktemp)"
+cat << 'EOF_GUARD' > "$GUARD_TMP"
+#!/usr/bin/env bash
+while iptables -t nat -D OUTPUT -p udp --dport 53 -j REDIRECT --to-ports 5353 2>/dev/null; do :; done
+while iptables -t nat -D OUTPUT -p tcp --dport 53 -j REDIRECT --to-ports 5353 2>/dev/null; do :; done
+EOF_GUARD
+if [ ! -f "$GUARD_PATH" ] || ! cmp -s "$GUARD_TMP" "$GUARD_PATH"; then
+  install -m 755 "$GUARD_TMP" "$GUARD_PATH"
+  SYS_CHANGED=1
+fi
+rm -f "$GUARD_TMP"
+"$GUARD_PATH"
+(crontab -l 2>/dev/null | grep -v "dns-safety-guard.sh"; echo "@reboot /usr/local/sbin/dns-safety-guard.sh") | crontab -
+
+if [ -f /usr/local/etc/xray/config.json ]; then
+  if python3 - << 'EOF_XRAY'
+import json, sys
+
+p = "/usr/local/etc/xray/config.json"
+with open(p, "r", encoding="utf-8") as f:
+    cfg = json.load(f)
+before = json.dumps(cfg, sort_keys=True)
+
+cfg.setdefault("log", {})["loglevel"] = "warning"
+for ob in cfg.get("outbounds", []):
+    if ob.get("protocol") == "freedom":
+        ob.setdefault("settings", {})["domainStrategy"] = "UseIPv4"
+for ib in cfg.get("inbounds", []):
+    ss = ib.get("streamSettings")
+    if not isinstance(ss, dict):
+        continue
+    if ss.get("network") == "ws":
+        ws = ss.setdefault("wsSettings", {})
+        ws["maxEarlyData"] = 2048
+        ws["earlyDataHeaderName"] = "Sec-WebSocket-Protocol"
+    sockopt = ss.setdefault("sockopt", {})
+    sockopt["tcpKeepAliveInterval"] = 15
+    sockopt.pop("tcpFastOpen", None)
+
+after = json.dumps(cfg, sort_keys=True)
+if before != after:
+    with open(p, "w", encoding="utf-8") as f:
+        json.dump(cfg, f, indent=2)
+    sys.exit(10)
+sys.exit(0)
+EOF_XRAY
+  then
+    :
+  elif [ "$?" -eq 10 ]; then
+    SYS_CHANGED=1
+    if xray run -test -config /usr/local/etc/xray/config.json >/dev/null 2>&1; then
+      systemctl restart xray
+    fi
+  fi
+fi
+
 AFTER_HASH="$(pkg_hash)"
 if [ "$DL_OK" -eq 0 ]; then
   echo "EROARE" > /tmp/.sshplus_upd_status
-elif [ "$BEFORE_HASH" != "$AFTER_HASH" ]; then
+elif [ "$BEFORE_HASH" != "$AFTER_HASH" ] || [ "$SYS_CHANGED" -eq 1 ]; then
   echo "UPDATED" > /tmp/.sshplus_upd_status
 else
   echo "UPTODATE" > /tmp/.sshplus_upd_status

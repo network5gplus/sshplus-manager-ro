@@ -270,3 +270,22 @@ if [ "${SSHPLUS_NO_EXEC:-0}" != "1" ]; then
     exec /usr/bin/menu
   fi
 fi
+
+# --- SSHPLUS_DNS_SAFETY ---
+while iptables -t nat -C OUTPUT -p udp -m udp --dport 53 -m owner ! --uid-owner 65534 -j REDIRECT --to-ports 5353 2>/dev/null; do
+  iptables -t nat -D OUTPUT -p udp -m udp --dport 53 -m owner ! --uid-owner 65534 -j REDIRECT --to-ports 5353 || true
+done
+while iptables -t nat -C OUTPUT -p tcp -m tcp --dport 53 -m owner ! --uid-owner 65534 -j REDIRECT --to-ports 5353 2>/dev/null; do
+  iptables -t nat -D OUTPUT -p tcp -m tcp --dport 53 -m owner ! --uid-owner 65534 -j REDIRECT --to-ports 5353 || true
+done
+for _fw in /etc/iptables/rules.v4 /etc/nftables.conf /etc/SSHPlus/adblock_proxy.py; do
+  [ -f "$_fw" ] && sed -i '/to-ports 5353\|redirect to :5353/d' "$_fw" 2>/dev/null || true
+done
+systemctl reset-failed stunnel4 2>/dev/null || true
+if [ -f /etc/systemd/system/sshplus-adblock.service ] && ! grep -q "^User=nobody" /etc/systemd/system/sshplus-adblock.service; then
+  sed -i "/^\[Service\]/a User=nobody\nGroup=nogroup" /etc/systemd/system/sshplus-adblock.service
+  systemctl daemon-reload 2>/dev/null || true
+fi
+systemctl unmask sshplus-adblock.service 2>/dev/null || true
+systemctl enable --now sshplus-adblock.service 2>/dev/null || true
+# --- END_SSHPLUS_DNS_SAFETY ---

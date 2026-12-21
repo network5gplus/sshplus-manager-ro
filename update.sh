@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -u
 
-REPO="${N5G_REPO:-https://raw.githubusercontent.com/network5gplus/sshplus-manager-ro/main/network5g-panel}"
+REPO="network5gplus/sshplus-manager-ro"
 BRANCH="main"
 RAW_HOST="raw"".""githubusercontent"".""com"
 API_HOST="api"".""github"".""com"

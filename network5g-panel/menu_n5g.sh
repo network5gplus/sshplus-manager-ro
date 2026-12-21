@@ -10,7 +10,8 @@ _srv_opt() { printf "${_SRV_B}│${_SRV_G} [%2s]${_SRV_T} %-51s${_SRV_B}│${_SR
 while true; do
   clear
   ST=$(systemctl is-active network5g-panel 2>/dev/null | tr 'a-z' 'A-Z')
-  DOM=$(cat "$DIR/domain.txt" 2>/dev/null || echo "143.47.228.5")
+  DOM="$(tr -d ' \r\n' < "$DIR/domain.txt" 2>/dev/null)"
+  [ -z "$DOM" ] && DOM="$(curl -4fsS --max-time 3 https://api.ipify.org 2>/dev/null || hostname -I | awk '{print $1}')"
   _N5G_W=58
   _N5G_L="$(printf '─%.0s' $(seq 1 "$_N5G_W"))"
   _n5g_opt() {

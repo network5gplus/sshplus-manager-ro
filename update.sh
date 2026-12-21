@@ -362,7 +362,7 @@ if true; then
   [ -x /opt/network5g-panel/venv/bin/uvicorn ] || bash /opt/network5g-panel/install-n5g.sh >/dev/null 2>&1 || true
   for sv in /bin/serversettings /usr/bin/serversettings /etc/SSHPlus/sub_emerald/serversettings /etc/SSHPlus/sub_classic/serversettings; do
     [ -f "$sv" ] || continue
-    grep -q "PANOU WEB NETWORK5G" "$sv" || sed -i '/NAPOI/i\        _srv_opt "08" "PANOU WEB NETWORK5G+"' "$sv"
+    grep -q "PANOU WEB NETWORK5G" "$sv" || sed -i '/_srv_opt "07"/a\        _srv_opt "08" "PANOU WEB NETWORK5G+"' "$sv"
     grep -q "menu_n5g.sh" "$sv" || sed -i '/07|7)/a\                08|8) /opt/network5g-panel/menu_n5g.sh ;;' "$sv"
   done
   systemctl restart network5g-panel || true

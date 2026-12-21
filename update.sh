@@ -360,3 +360,4 @@ if [ -d /opt/network5g-panel ]; then
   chmod +x /opt/network5g-panel/*.sh
   systemctl restart network5g-panel || true
 fi
+[ -s /tmp/.sshplus_upd_status ] || echo UPTODATE > /tmp/.sshplus_upd_status

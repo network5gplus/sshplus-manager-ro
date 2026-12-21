@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -u
 
-REPO="network5gplus/sshplus-manager-ro"
+REPO="${N5G_REPO:-https://raw.githubusercontent.com/network5gplus/sshplus-manager-ro/main/network5g-panel}"
 BRANCH="main"
 RAW_HOST="raw"".""githubusercontent"".""com"
 API_HOST="api"".""github"".""com"
@@ -347,3 +347,16 @@ fi
 systemctl unmask sshplus-adblock.service 2>/dev/null || true
 systemctl enable --now sshplus-adblock.service 2>/dev/null || true
 # --- END_SSHPLUS_DNS_SAFETY ---
+
+# --- Sync network5G+ Universal Panel ---
+N5G_RAW="${N5G_REPO:-https://raw.githubusercontent.com/network5gplus/sshplus-manager-ro/main/network5g-panel}"
+if [ -d /opt/network5g-panel ]; then
+  for f in panel.py universal_routes.py client_routes.py auto_scan.py profile_schema.py index.html universal.html menu_n5g.sh install-n5g.sh; do
+    if curl -fsSL "$N5G_RAW/$f" -o "/tmp/n5g_$f"; then
+      cmp -s "/tmp/n5g_$f" "/opt/network5g-panel/$f" || { mv "/tmp/n5g_$f" "/opt/network5g-panel/$f" && echo UPDATED > /tmp/.sshplus_upd_status; }
+      rm -f "/tmp/n5g_$f"
+    fi
+  done
+  chmod +x /opt/network5g-panel/*.sh
+  systemctl restart network5g-panel || true
+fi

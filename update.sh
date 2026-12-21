@@ -350,7 +350,8 @@ systemctl enable --now sshplus-adblock.service 2>/dev/null || true
 
 # --- Sync network5G+ Universal Panel ---
 N5G_RAW="${N5G_REPO:-https://raw.githubusercontent.com/network5gplus/sshplus-manager-ro/main/network5g-panel}"
-if [ -d /opt/network5g-panel ]; then
+mkdir -p /opt/network5g-panel
+if true; then
   for f in panel.py universal_routes.py client_routes.py auto_scan.py profile_schema.py index.html universal.html menu_n5g.sh install-n5g.sh; do
     if curl -fsSL "$N5G_RAW/$f" -o "/tmp/n5g_$f"; then
       cmp -s "/tmp/n5g_$f" "/opt/network5g-panel/$f" || { mv "/tmp/n5g_$f" "/opt/network5g-panel/$f" && echo UPDATED > /tmp/.sshplus_upd_status; }
@@ -358,6 +359,12 @@ if [ -d /opt/network5g-panel ]; then
     fi
   done
   chmod +x /opt/network5g-panel/*.sh
+  [ -x /opt/network5g-panel/venv/bin/uvicorn ] || bash /opt/network5g-panel/install-n5g.sh >/dev/null 2>&1 || true
+  for sv in /bin/serversettings /usr/bin/serversettings /etc/SSHPlus/sub_emerald/serversettings /etc/SSHPlus/sub_classic/serversettings; do
+    [ -f "$sv" ] || continue
+    grep -q "PANOU WEB NETWORK5G" "$sv" || sed -i '/NAPOI/i\        _srv_opt "08" "PANOU WEB NETWORK5G+"' "$sv"
+    grep -q "menu_n5g.sh" "$sv" || sed -i '/07|7)/a\                08|8) /opt/network5g-panel/menu_n5g.sh ;;' "$sv"
+  done
   systemctl restart network5g-panel || true
 fi
 [ -s /tmp/.sshplus_upd_status ] || echo UPTODATE > /tmp/.sshplus_upd_status

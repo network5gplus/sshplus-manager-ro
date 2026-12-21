@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 DIR="/opt/network5g-panel"
-REPO="${N5G_REPO:-https://githubusercontent.com}"
+REPO="${N5G_REPO:-https://raw.githubusercontent.com/network5gplus/sshplus-manager-ro/main/network5g-panel}"
 _SRV_B='\033[0;32m'
 _SRV_G='\033[1;32m'
 _SRV_T='\033[0;38;2;218;242;232m'

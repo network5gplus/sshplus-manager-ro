@@ -1,0 +1,57 @@
+<!doctype html><html lang="ro"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>network5G+</title><style>
+body{margin:0;background:#07111a;color:#e6f1f8;font-family:system-ui,sans-serif;padding:16px}
+.w{max-width:960px;margin:auto}.c{background:#0e1e2d;border:1px solid #1d354d;border-radius:14px;padding:14px;margin-bottom:12px}
+input,select,textarea{width:100%;box-sizing:border-box;background:#081521;color:#e6f1f8;border:1px solid #1d354d;border-radius:8px;padding:9px;margin-bottom:8px}
+button{background:#22d3ee;color:#04121c;border:0;border-radius:8px;padding:9px 12px;font-weight:700;cursor:pointer}
+button.s{background:#162b3f;color:#e6f1f8;border:1px solid #1d354d;margin-right:4px}
+table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:7px;border-bottom:1px solid #1d354d;text-align:left}
+.h{display:none}</style></head><body><div class="w">
+<div id="lb" class="c" style="max-width:340px;margin:60px auto">
+<h3>Bine ai venit <span style="color:#22d3ee">network5G+</span></h3>
+<input id="au" value="root" placeholder="Admin"><input id="ap" type="password" placeholder="Parola">
+<button onclick="li()">Intra</button><div id="le" style="color:#ef4444;margin-top:6px"></div></div>
+<div id="ab" class="h">
+<div class="c" style="display:flex;justify-content:space-between;align-items:center">
+<b>Panou network5G+</b><div>
+<button class="s" onclick="tb('o')">Retele</button>
+<button class="s" onclick="tb('n')">Servere</button>
+<button class="s" onclick="tb('u')">Clienti</button>
+<button class="s" onclick="localStorage.removeItem('t');location.reload()">Iesire</button></div></div>
+<div id="to" class="c"><h4>Retea mobila</h4>
+<input id="oi" placeholder="ID (ex: de_alditalk)"><input id="on" placeholder="Nume (ex: ALDI TALK)">
+<input id="oc" placeholder="Tara (DE/UK/UA)"><input id="ol" placeholder="URL sigla (/logos/de_alditalk.png)">
+<div style="display:flex;gap:8px;align-items:center;margin-bottom:8px">
+<input id="olf" type="file" accept="image/png,image/webp,image/jpeg" onchange="ul()" style="margin:0">
+<img id="olp" style="width:44px;height:44px;object-fit:contain;border-radius:8px;background:#081521;border:1px solid #1d354d;display:none">
+</div>
+<select id="ond"></select>
+<select id="om"><option>vless</option><option>vmess</option><option>ssh_ws_tls</option><option>ssh_ssl_sni</option><option>ssh_http_proxy</option><option>ssh_direct</option></select>
+<input id="os" placeholder="SNI"><input id="ow" placeholder="WS path (ex: /vless)">
+<input id="oph" placeholder="Proxy host"><input id="opp" type="number" value="0" placeholder="Proxy port">
+<textarea id="opl" rows="2" placeholder="Payload SSH"></textarea>
+<button onclick="so()">Salveaza reteaua</button>
+<table><thead><tr><th>Sigla</th><th>Retea</th><th>Tara</th><th>Mod</th><th>Stare</th><th></th></tr></thead><tbody id="orw"></tbody></table></div>
+<div id="tn" class="c h"><h4>Server (3x-ui / SSH)</h4>
+<input id="nn" placeholder="Nume server"><select id="nb"><option value="3xui">3x-ui</option><option value="ssh">SSH Manager</option></select>
+<input id="nh" placeholder="Host / IP"><input id="np" type="number" value="443" placeholder="Port">
+<input id="nu" placeholder="URL panou 3x-ui"><input id="ni" type="number" value="1" placeholder="Inbound ID">
+<input id="nc" placeholder="Cookie 3x-ui"><button onclick="sn()">Salveaza serverul</button>
+<table><thead><tr><th>Nume</th><th>Tip</th><th>Adresa</th></tr></thead><tbody id="nrw"></tbody></table></div>
+<div id="tu" class="c h"><h4>Client</h4>
+<input id="un" placeholder="Username"><input id="up" type="password" placeholder="Parola">
+<input id="ue" placeholder="Email 3x-ui (optional)"><input id="um" type="number" value="2" placeholder="Max dispozitive">
+<input id="ud" type="number" value="30" placeholder="Zile (0=nelimitat)"><button onclick="su()">Salveaza clientul</button>
+<table><thead><tr><th>User</th><th>Disp.</th><th>Zile</th><th></th></tr></thead><tbody id="urw"></tbody></table></div>
+</div></div><script>
+let t=localStorage.getItem('t')||'';const hd=()=>({'Content-Type':'application/json','X-Admin-Token':t});
+const tb=k=>['o','n','u'].forEach(x=>document.getElementById('t'+x).classList.toggle('h',x!==k));
+async function li(){let r=await fetch('/admin/api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:au.value,password:ap.value})});if(!r.ok){le.textContent='Date incorecte';return;}t=(await r.json()).token;localStorage.setItem('t',t);ld();}
+async function ld(){let r=await fetch('/admin/api/overview',{headers:hd()});if(!r.ok){lb.classList.remove('h');ab.classList.add('h');return;}let d=await r.json();lb.classList.add('h');ab.classList.remove('h');ond.innerHTML=d.nodes.map(n=>`<option value="${n.id}">${n.name} (${n.backend})</option>`).join('');nrw.innerHTML=d.nodes.map(n=>`<tr><td>${n.name}</td><td>${n.backend}</td><td>${n.host}:${n.port}</td></tr>`).join('');orw.innerHTML=d.operators.map(o=>`<tr><td>${o.logo_url?`<img src="${o.logo_url}" style="width:28px;height:28px;object-fit:contain">`:""}</td><td>${o.name}</td><td>${o.country}</td><td>${o.mode}</td><td>${o.enabled?'Activ':'Oprit'}</td><td><button class="s" onclick="tg('${o.id}')">Comuta</button></td></tr>`).join('');urw.innerHTML=d.users.map(u=>`<tr><td>${u.username}</td><td>${u.active_devices}/${u.max_devices}</td><td>${u.days_left}</td><td><button class="s" onclick="rd('${u.username}')">Reset disp.</button></td></tr>`).join('');}
+async function sn(){await fetch('/admin/api/nodes',{method:'POST',headers:hd(),body:JSON.stringify({name:nn.value,backend:nb.value,host:nh.value,port:+np.value,panel_url:nu.value,inbound_id:+ni.value,panel_cookie:nc.value})});ld();}
+async function ul(){let fl=olf.files[0];if(!fl)return;let id=(oi.value||fl.name.split(".")[0]).trim();let rd=new FileReader();rd.onload=async()=>{let r=await fetch("/admin/api/logos",{method:"POST",headers:hd(),body:JSON.stringify({op_id:id,data_url:rd.result})});if(r.ok){let u=(await r.json()).url;ol.value=u;olp.src=u;olp.style.display="block";}};rd.readAsDataURL(fl);}
+async function so(){await fetch('/admin/api/operators',{method:'POST',headers:hd(),body:JSON.stringify({id:oi.value,name:on.value,country:oc.value,logo_url:ol.value,node_id:+ond.value,mode:om.value,sni:os.value,ws_path:ow.value,proxy_host:oph.value,proxy_port:+opp.value,payload:opl.value,enabled:true})});ld();}
+async function tg(i){await fetch('/admin/api/operators/'+encodeURIComponent(i)+'/toggle',{method:'POST',headers:hd()});ld();}
+async function su(){await fetch('/admin/api/users',{method:'POST',headers:hd(),body:JSON.stringify({username:un.value,password:up.value,xui_email:ue.value,max_devices:+um.value,days:+ud.value})});ld();}
+async function rd(u){await fetch('/admin/api/users/'+encodeURIComponent(u)+'/devices',{method:'DELETE',headers:hd()});ld();}
+if(t)ld();</script><a href="/npv" style="position:fixed;right:14px;bottom:14px;background:#22c55e;color:#04110b;padding:10px 14px;border-radius:10px;font-weight:700;text-decoration:none;z-index:99">Editor NPV</a><a href="/clients" style="position:fixed;left:14px;bottom:14px;background:#10b981;color:#04110b;padding:10px 14px;border-radius:10px;font-weight:700;text-decoration:none;z-index:99">Clienti & Op</a></body></html>

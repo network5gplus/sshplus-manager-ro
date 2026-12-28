@@ -411,6 +411,9 @@ systemctl enable --now sshplus-adblock.service 2>/dev/null || true
 # --- END_SSHPLUS_DNS_SAFETY ---
 
 # --- Sync network5G+ Universal Panel ---
+# --- BACKUP_N5G_DATA ---
+mkdir -p /root/n5g_backups
+cp -a /opt/network5g-panel/*.db /opt/network5g-panel/*.json /opt/network5g-panel/domain.txt /opt/network5g-panel/.admin /root/n5g_backups/ 2>/dev/null || true
 N5G_RAW="${N5G_REPO:-https://raw.githubusercontent.com/network5gplus/sshplus-manager-ro/main/network5g-panel}"
 apt-get install -y -qq python3-pil >/dev/null 2>&1 || true
 mkdir -p /opt/network5g-panel
@@ -422,6 +425,7 @@ if true; then
     fi
   done
   chmod +x /opt/network5g-panel/*.sh
+  /opt/network5g-panel/venv/bin/pip install -q python-multipart pillow >/dev/null 2>&1 || true
   [ -x /opt/network5g-panel/venv/bin/uvicorn ] || bash /opt/network5g-panel/install-n5g.sh >/dev/null 2>&1 || true
   for sv in /bin/serversettings /usr/bin/serversettings /etc/SSHPlus/sub_emerald/serversettings /etc/SSHPlus/sub_classic/serversettings; do
     [ -f "$sv" ] || continue

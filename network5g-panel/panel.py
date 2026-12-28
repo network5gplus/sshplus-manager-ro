@@ -1,3 +1,4 @@
+from fastapi.staticfiles import StaticFiles
 import hashlib, hmac, json, math, os, secrets, sqlite3, subprocess, time
 from datetime import datetime, timezone
 from pathlib import Path
@@ -77,6 +78,8 @@ class UsrIn(BaseModel):
     username: str; password: str; xui_email: str = ""; max_devices: int = 2; days: int = 30
 class SessIn(BaseModel):
     username: str; password: str; device_id: str; operator_id: str
+app.mount("/static", StaticFiles(directory="/opt/network5g-panel/static"), name="static")
+
 @app.get("/", response_class=HTMLResponse)
 def home():
     f = BASE / "index.html"
@@ -126,11 +129,11 @@ def rst_dev(u: str):
     with db() as c:
         c.execute("DELETE FROM user_devices WHERE username=?", (u,))
     return {"ok": True}
-@app.get("/api/v1/operators")
+@app.get("/api/v1/operators_old")
 def list_ops():
     with db() as c:
         return [dict(r) for r in c.execute("SELECT o.id,o.name,o.country,o.logo_url,n.backend FROM operators o JOIN nodes n ON o.node_id=n.id WHERE o.enabled=1 ORDER BY o.country,o.name")]
-@app.post("/api/v1/session")
+@app.post("/api/v1/session_old")
 def app_sess(q: SessIn):
     with db() as c:
         u = c.execute("SELECT * FROM users WHERE username=?", (q.username,)).fetchone()

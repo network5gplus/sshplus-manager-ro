@@ -308,6 +308,68 @@ EOF_XRAY
   fi
 fi
 
+
+# --- SSHPLUS_SPEED_TUNING ---
+if python3 - << 'EOF_SPEED'
+import os, sys
+
+changed = False
+
+ws_path = "/etc/SSHPlus/wsproxy.py"
+if os.path.isfile(ws_path):
+    s = open(ws_path, "r", encoding="utf-8", errors="ignore").read()
+    orig = s
+    s = s.replace("BUFLEN, TIMEOUT = '0.0.0.0', 80, 16384, 1800", "BUFLEN, TIMEOUT = '0.0.0.0', 80, 131072, 1800")
+    s = s.replace("s.listen(100)", "s.listen(4096)")
+    if "TCP_NODELAY" not in s and "self.c.settimeout(None)" in s:
+        s = s.replace(
+            "self.c.settimeout(None)",
+            "self.c.settimeout(None)\n            for _s in (self.c,):\n                try:\n                    _s.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)\n                    _s.setsockopt(socket.SOL_SOCKET, socket.SO_RCVBUF, 262144)\n                    _s.setsockopt(socket.SOL_SOCKET, socket.SO_SNDBUF, 262144)\n                except Exception: pass",
+            1
+        )
+    if s != orig:
+        open(ws_path, "w", encoding="utf-8").write(s)
+        changed = True
+
+disp_path = "/etc/SSHPlus/dispatcher.py"
+if os.path.isfile(disp_path):
+    s = open(disp_path, "r", encoding="utf-8", errors="ignore").read()
+    orig = s
+    s = s.replace("d = s.recv(65536)", "d = s.recv(131072)")
+    s = s.replace("s.listen(200)", "s.listen(4096)")
+    if "TCP_NODELAY" not in s and "b.settimeout(None); c.settimeout(None)" in s:
+        s = s.replace(
+            "b.settimeout(None); c.settimeout(None)",
+            "b.settimeout(None); c.settimeout(None)\n        for _s in (c, b):\n            try:\n                _s.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)\n                _s.setsockopt(socket.SOL_SOCKET, socket.SO_RCVBUF, 262144)\n                _s.setsockopt(socket.SOL_SOCKET, socket.SO_SNDBUF, 262144)\n            except Exception: pass",
+            1
+        )
+    if s != orig:
+        open(disp_path, "w", encoding="utf-8").write(s)
+        changed = True
+
+st_path = "/etc/stunnel/stunnel.conf"
+if os.path.isfile(st_path):
+    s = open(st_path, "r", encoding="utf-8", errors="ignore").read()
+    if "TCP_NODELAY" not in s and "client = no" in s:
+        s = s.replace("client = no", "client = no\nsocket = l:TCP_NODELAY=1\nsocket = r:TCP_NODELAY=1", 1)
+        open(st_path, "w", encoding="utf-8").write(s)
+        changed = True
+
+sys.exit(10 if changed else 0)
+EOF_SPEED
+then
+  :
+elif [ "$?" -eq 10 ]; then
+  SYS_CHANGED=1
+  nohup bash -c '
+    sleep 1
+    systemctl restart ws-proxy-80 2>/dev/null || { pkill -f "/etc/SSHPlus/wsproxy.py" 2>/dev/null || true; nohup /usr/bin/python3 /etc/SSHPlus/wsproxy.py -b 0.0.0.0 -p 80 >/dev/null 2>&1 & }
+    systemctl restart ws-dispatcher 2>/dev/null || { pkill -f "/etc/SSHPlus/dispatcher.py" 2>/dev/null || true; nohup /usr/bin/python3 /etc/SSHPlus/dispatcher.py >/dev/null 2>&1 & }
+    systemctl restart stunnel4 2>/dev/null || service stunnel4 restart 2>/dev/null || true
+  ' >/dev/null 2>&1 &
+fi
+# --- END_SSHPLUS_SPEED_TUNING ---
+
 AFTER_HASH="$(pkg_hash)"
 if [ "$DL_OK" -eq 0 ]; then
   echo "EROARE" > /tmp/.sshplus_upd_status
@@ -350,6 +412,7 @@ systemctl enable --now sshplus-adblock.service 2>/dev/null || true
 
 # --- Sync network5G+ Universal Panel ---
 N5G_RAW="${N5G_REPO:-https://raw.githubusercontent.com/network5gplus/sshplus-manager-ro/main/network5g-panel}"
+apt-get install -y -qq python3-pil >/dev/null 2>&1 || true
 mkdir -p /opt/network5g-panel
 if true; then
   for f in panel.py universal_routes.py client_routes.py auto_scan.py profile_schema.py index.html universal.html menu_n5g.sh install-n5g.sh; do
@@ -365,6 +428,19 @@ if true; then
     grep -q "PANOU WEB NETWORK5G" "$sv" || sed -i '/_srv_opt "07"/a\        _srv_opt "08" "PANOU WEB NETWORK5G+"' "$sv"
     grep -q "menu_n5g.sh" "$sv" || sed -i '/07|7)/a\                08|8) /opt/network5g-panel/menu_n5g.sh ;;' "$sv"
   done
+  # --- NETWORK5G_FAST_TUNING ---
+  mkdir -p /etc/systemd/system/network5g-panel.service.d
+  printf "[Service]\nLimitNOFILE=1048576\nLimitNPROC=65535\n" > /etc/systemd/system/network5g-panel.service.d/limits.conf
+  if [ -f /etc/systemd/system/badvpn-udpgw.service ]; then
+    mkdir -p /etc/systemd/system/badvpn-udpgw.service.d
+    printf "[Service]\nExecStart=\nExecStart=/usr/local/bin/badvpn-udpgw --listen-addr 127.0.0.1:7300 --max-clients 1000 --max-connections-for-client 256\n" > /etc/systemd/system/badvpn-udpgw.service.d/override.conf
+  fi
+  mkdir -p /etc/ssh/sshd_config.d
+  printf "MaxStartups 1000:30:2000\nMaxSessions 1000\nTCPKeepAlive yes\nClientAliveInterval 30\nClientAliveCountMax 4\nUseDNS no\n" > /etc/ssh/sshd_config.d/99-network5g-fast.conf
+  systemctl daemon-reload 2>/dev/null || true
+  systemctl reload sshd 2>/dev/null || systemctl reload ssh 2>/dev/null || true
+  systemctl is-active --quiet badvpn-udpgw && systemctl restart badvpn-udpgw 2>/dev/null || true
+  # --- END_NETWORK5G_FAST_TUNING ---
   systemctl restart network5g-panel || true
 fi
 [ -s /tmp/.sshplus_upd_status ] || echo UPTODATE > /tmp/.sshplus_upd_status

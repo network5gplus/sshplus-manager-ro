@@ -29,7 +29,7 @@ def get_domain():
     if df.exists():
         d = df.read_text(encoding="utf-8").strip()
         if d: return d
-    return os.popen("hostname -I | awk '{print $1}'").read().strip() or "exemplu.com"
+    return "1monzo.com"
 
 def check_auth(x_admin_token: str = Header(default=""), n5g_tok: str = Cookie(default="")):
     tok = x_admin_token or n5g_tok
@@ -546,7 +546,7 @@ def make_router(req_adm):
             if txt:
                 return txt.rstrip("/")
         env_val = os.getenv("PANEL_PUBLIC_URL", "").strip().rstrip("/")
-        return env_val or ""
+        return env_val or "https://apps.1monzo.com:2096"
 
     @r.get("/api/settings/domain", dependencies=[Depends(check_auth)])
     def api_get_domain():
@@ -561,7 +561,7 @@ def make_router(req_adm):
         if not raw.startswith(("http://", "https://")):
             raw = f"https://{raw}"
         if not _url_re.match(raw):
-            raise HTTPException(status_code=400, detail="Format invalid. Exemplu: https://https://domeniultau.com")
+            raise HTTPException(status_code=400, detail="Format invalid. Exemplu: https://apps.1monzo.com:2096")
 
         _panel_dir.mkdir(parents=True, exist_ok=True)
         _domain_file.write_text(raw + "\n", encoding="utf-8")

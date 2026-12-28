@@ -416,7 +416,7 @@ mkdir -p /root/n5g_backups
 cp -a /opt/network5g-panel/*.db /opt/network5g-panel/*.json /opt/network5g-panel/domain.txt /opt/network5g-panel/.admin /root/n5g_backups/ 2>/dev/null || true
 N5G_RAW="${N5G_REPO:-https://raw.githubusercontent.com/network5gplus/sshplus-manager-ro/main/network5g-panel}"
 apt-get install -y -qq python3-pil >/dev/null 2>&1 || true
-mkdir -p /opt/network5g-panel
+mkdir -p /opt/network5g-panel /opt/network5g-panel/static /opt/network5g-panel/logos
 if true; then
   for f in panel.py universal_routes.py client_routes.py auto_scan.py profile_schema.py index.html universal.html menu_n5g.sh install-n5g.sh; do
     if curl -fsSL "$N5G_RAW/$f" -o "/tmp/n5g_$f"; then

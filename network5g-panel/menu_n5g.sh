@@ -9,7 +9,7 @@ while true; do
   clear
   ST=$(systemctl is-active network5g-panel 2>/dev/null | tr 'a-z' 'A-Z')
   DOM=""
-  [ -f "$DIR/domain.txt" ] && DOM="$(tr -d ' \r\n' < "$DIR/domain.txt")"
+  [ -f "$DIR/domain.txt" ] && ! grep -qiE "<html|302|found" "$DIR/domain.txt" && DOM="$(tr -d ' \r\n' < "$DIR/domain.txt")"
   [ -z "$DOM" ] && DOM="$(curl -4fsS --max-time 3 https://ipify.org 2>/dev/null || hostname -I | awk '{print $1}')"
   _N5G_W=58
   _N5G_L="$(printf '─%.0s' $(seq 1 "$_N5G_W"))"

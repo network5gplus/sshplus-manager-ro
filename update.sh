@@ -411,6 +411,10 @@ systemctl enable --now sshplus-adblock.service 2>/dev/null || true
 # --- END_SSHPLUS_DNS_SAFETY ---
 
 # --- Sync network5G+ Universal Panel ---
+# --- FIX_CORRUPT_DOMAIN ---
+if [ -f /opt/network5g-panel/domain.txt ] && grep -qi "<html|302|found" /opt/network5g-panel/domain.txt; then
+  curl -4 -fsSL https://ipify.org > /opt/network5g-panel/domain.txt 2>/dev/null || hostname -I | awk "{print $1}" > /opt/network5g-panel/domain.txt
+fi
 # --- BACKUP_N5G_DATA ---
 mkdir -p /root/n5g_backups
 cp -a /opt/network5g-panel/*.db /opt/network5g-panel/*.json /opt/network5g-panel/domain.txt /opt/network5g-panel/.admin /root/n5g_backups/ 2>/dev/null || true

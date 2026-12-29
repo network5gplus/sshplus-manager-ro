@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+import shutil
 from pathlib import Path
 
 new_sshmonitor = '''#!/bin/bash
@@ -37,7 +38,6 @@ format_bytes() {
     }'
 }
 
-tput civis 2>/dev/null || true
 trap 'tput cnorm 2>/dev/null || true' EXIT
 printf "\\033[H\\033[2J\\033[3J"
 
@@ -63,8 +63,8 @@ while true; do
             st_plain="OFF   "
             st_styled="${_em_RED}OFF   ${_em_N}"
         fi
-        p_line=$(printf "%-15.15s %-9s %-10s %12s" "$u" "$cl_str" "$st_plain" "$traf")
-        s_line=$(printf "${_em_W}%-15.15s${_em_N} ${_em_C}%-9s${_em_N} %b    ${_em_Y}%12s${_em_N}" "$u" "$cl_str" "$st_styled" "$traf")
+        p_line=$(printf "%-16.16s %-10s %-11s %16s" "$u" "$cl_str" "$st_plain" "$traf")
+        s_line=$(printf "${_em_W}%-16.16s${_em_N} ${_em_C}%-10s${_em_N} %b      ${_em_Y}%16s${_em_N}" "$u" "$cl_str" "$st_styled" "$traf")
         rows_buf+=$(_em_row "$p_line" "$s_line")$"\\n"
     done
 
@@ -75,14 +75,14 @@ while true; do
         _em_bot
         printf "\\n"
         _em_top
-        sum_p=$(printf "CONECTATI: %-8s TOTAL USERI: %-8s REFRESH: 3S" "$total_on" "$total_usr")
-        sum_s=$(printf "${_em_G}CONECTATI:${_em_N} ${_em_W}%-8s${_em_N} ${_em_G}TOTAL USERI:${_em_N} ${_em_W}%-8s${_em_N} ${_em_M}REFRESH: 3S${_em_N}" "$total_on" "$total_usr")
+        sum_p=$(printf "CONECTATI: %-9s TOTAL USERI: %-9s REFRESH: 3S" "$total_on" "$total_usr")
+        sum_s=$(printf "${_em_G}CONECTATI:${_em_N} ${_em_W}%-9s${_em_N} ${_em_G}TOTAL USERI:${_em_N} ${_em_W}%-9s${_em_N} ${_em_M}REFRESH: 3S${_em_N}" "$total_on" "$total_usr")
         _em_row "$sum_p" "$sum_s"
         _em_bot
         printf "\\n"
         _em_top
-        hdr_p=$(printf "%-15s %-9s %-10s %12s" "USER" "CON" "STATUS" "TRAFIC")
-        hdr_s=$(printf "${_em_G}%-15s %-9s %-10s %12s${_em_N}" "USER" "CON" "STATUS" "TRAFIC")
+        hdr_p=$(printf "%-16s %-10s %-11s %16s" "USER" "CON" "STATUS" "TRAFIC")
+        hdr_s=$(printf "${_em_G}%-16s %-10s %-11s %16s${_em_N}" "USER" "CON" "STATUS" "TRAFIC")
         _em_row "$hdr_p" "$hdr_s"
         _em_mid
         if [[ -n "$rows_buf" ]]; then
@@ -96,9 +96,10 @@ while true; do
         _em_row "[0] INAPOI                              [00] IESIRE <<<" \
                 "${_em_G}[0]${_em_N} ${_em_W}INAPOI${_em_N}                              ${_em_G}[00]${_em_N} ${_em_W}IESIRE <<<${_em_N}"
         _em_bot
+        printf "\\n${_em_G}ALEGE OPTIUNEA > ${_em_N}"
     )
 
-    printf "\\033[H\\033[2J\\033[3J%b\\n" "$frame"
+    printf "\\033[H\\033[2J\\033[3J%b" "$frame"
     read -t 3 -r opt || opt=""
     [[ "$opt" == "0" ]] && exit 0
     [[ "$opt" == "00" ]] && exit 99
@@ -117,4 +118,8 @@ for t in targets:
         t.write_text(new_sshmonitor, encoding="utf-8")
         t.chmod(0o755)
 
-print("Monitor conexiuni SSH (sshmonitor) actualizat in chenar Emerald!")
+gh_p = Path("/root/gh-upload/network5g-panel/patch_sshmonitor.py")
+if gh_p.parent.exists():
+    shutil.copy2("/opt/network5g-panel/patch_sshmonitor.py", gh_p)
+
+print("Monitor conexiuni SSH aliniat simetric + prompt ALEGE OPTIUNEA adaugat!")

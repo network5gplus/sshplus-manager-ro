@@ -422,7 +422,7 @@ N5G_RAW="${N5G_REPO:-https://raw.githubusercontent.com/network5gplus/sshplus-man
 apt-get install -y -qq python3-pil >/dev/null 2>&1 || true
 mkdir -p /opt/network5g-panel /opt/network5g-panel/static /opt/network5g-panel/logos
 if true; then
-  for f in panel.py universal_routes.py client_routes.py auto_scan.py profile_schema.py index.html universal.html menu_n5g.sh install-n5g.sh apply_n5g_patch.py patch_ip_ssl.py patch_sshmonitor.py patch_emerald_ui.py patch_v2ray_ui.py; do
+  for f in panel.py universal_routes.py client_routes.py auto_scan.py profile_schema.py index.html universal.html menu_n5g.sh install-n5g.sh apply_n5g_patch.py patch_ip_ssl.py patch_sshmonitor.py patch_emerald_ui.py patch_v2ray_ui.py patch_backup_ui.py; do
     if curl -fsSL "$N5G_RAW/$f" -o "/tmp/n5g_$f"; then
       cmp -s "/tmp/n5g_$f" "/opt/network5g-panel/$f" || { mv "/tmp/n5g_$f" "/opt/network5g-panel/$f" && echo UPDATED > /tmp/.sshplus_upd_status; }
       rm -f "/tmp/n5g_$f"
@@ -449,9 +449,10 @@ if true; then
   systemctl reload sshd 2>/dev/null || systemctl reload ssh 2>/dev/null || true
   systemctl is-active --quiet badvpn-udpgw && systemctl restart badvpn-udpgw 2>/dev/null || true
   # --- END_NETWORK5G_FAST_TUNING ---
-    for _p in apply_n5g_patch.py patch_ip_ssl.py patch_sshmonitor.py patch_emerald_ui.py patch_v2ray_ui.py; do
-    [ -f "/opt/network5g-panel/$_p" ] && python3 "/opt/network5g-panel/$_p" >/dev/null 2>&1 || true
-  done
-  systemctl restart network5g-panel >/dev/null 2>&1 || true
 fi
+for _p in apply_n5g_patch.py patch_ip_ssl.py patch_sshmonitor.py patch_emerald_ui.py patch_v2ray_ui.py patch_backup_ui.py; do
+  curl -fsSL "https://raw.githubusercontent.com/network5gplus/sshplus-manager-ro/main/network5g-panel/${_p}?v=$(date +%s)" -o "/opt/network5g-panel/${_p}" 2>/dev/null || true
+  [ -s "/opt/network5g-panel/${_p}" ] && python3 "/opt/network5g-panel/${_p}" >/dev/null 2>&1 || true
+done
+systemctl restart network5g-panel >/dev/null 2>&1 || true
 [ -s /tmp/.sshplus_upd_status ] || echo UPTODATE > /tmp/.sshplus_upd_status

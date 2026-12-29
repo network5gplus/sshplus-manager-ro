@@ -448,9 +448,9 @@ for fp in ["/bin/v2raymanager", "/usr/bin/v2raymanager", "/etc/SSHPlus/sub_emera
     p = Path(fp)
     if not p.exists(): continue
     txt = p.read_text(encoding="utf-8", errors="ignore")
-    marker = 'while True:\n    _G = "\033[1;32m"'
-    if "def _em_box():" in txt:
-        txt = re.sub(r'def _em_box\(\):.*?' + re.escape(marker), lambda m: V2_EMERALD_BLOCK.lstrip() + '\n' + marker, txt, flags=re.S)
+    pat = r'(?:def _em_box\(\):|def choose_params\(\):).*?(?=\nwhile True:\s*\n\s*_G\s*=)'
+    if re.search(pat, txt, flags=re.S):
+        txt = re.sub(pat, lambda m: V2_EMERALD_BLOCK.lstrip(), txt, count=1, flags=re.S)
     else:
         txt = re.sub(r'def choose_params\(\):.*?' + re.escape(marker), lambda m: V2_EMERALD_BLOCK.lstrip() + '\n' + marker, txt, flags=re.S)
 

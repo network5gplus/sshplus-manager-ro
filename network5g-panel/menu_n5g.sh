@@ -32,6 +32,7 @@ while true; do
   _n5g_opt "06" "COPIAZA LINK PANOU WEB"
   _n5g_opt "07" "ACTUALIZEAZA PANOU UNIVERSAL (GITHUB)"
   _n5g_opt "08" "AFISEAZA LINK UNIVERSAL PANOU"
+  _n5g_opt "09" "ACTUALIZEAZA VALABILITATE & UI TABEL"
   echo -e "${_SRV_B}└${_N5G_L}┘\n\n${_SRV_B}┌${_N5G_L}┐${_SRV_R}"
   _n5g_opt " 0" "INAPOI <<<"
   echo -e "${_SRV_B}└${_N5G_L}┘\n\n${_SRV_B}${_N5G_L}${_SRV_R}\n"
@@ -46,8 +47,9 @@ while true; do
     06|6) echo "https://${DOM}:2096" ;;
     07|7) for f in panel.py universal_routes.py client_routes.py auto_scan.py profile_schema.py index.html universal.html menu_n5g.sh install-n5g.sh; do
             curl -fsSL "$REPO/$f?v=$(date +%s)" -o "$DIR/$f"
-          done && chmod +x "$DIR"/*.sh && systemctl restart network5g-panel && echo "Sincronizat." ;;
+          done && python3 "$DIR/apply_n5g_patch.py" && chmod +x "$DIR"/*.sh "$DIR"/*.py && systemctl restart network5g-panel && echo "Sincronizat." ;;
     08|8) echo "https://${DOM}:2096/api/app/sync" ;;
+    09|9) python3 "$DIR/apply_n5g_patch.py" && systemctl restart network5g-panel && echo "Actualizat cu succes!" ;;
     0|00) break ;;
   esac
   read -rp "Enter pentru continuare..." _

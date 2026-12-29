@@ -89,6 +89,25 @@ def sanitize_config(d: dict) -> dict:
         "payload": str(d.get("payload") or "") if has_payload else "",
     }
 
+
+import math as _math
+from datetime import datetime as _dt
+
+def _calc_validity(u: dict, now_ts: int = None) -> tuple:
+    if now_ts is None: now_ts = int(time.time())
+    c_at = int(u.get("created_at") or now_ts)
+    u_at = int(u.get("updated_at") or c_at)
+    raw_days = int(u.get("days") or 0)
+    init_days = int(u.get("initial_days") or raw_days or 30)
+    exp_at = u.get("expires_at")
+    exp_at = (c_at + raw_days * 86400) if exp_at is None else int(exp_at)
+    rem_sec = exp_at - now_ts
+    days_left = max(0, _math.ceil(rem_sec / 86400)) if rem_sec > 0 else 0
+    return days_left, init_days, exp_at, c_at, u_at
+
+def _fmt_dt(ts: int) -> str:
+    return _dt.fromtimestamp(int(ts)).strftime("%d.%m.%Y %H:%M") if ts else "—"
+
 import threading
 
 _TRACK_LOCK = threading.Lock()
@@ -181,6 +200,7 @@ def _collect_live_metrics(cfgs_by_id: dict, users_list: list) -> dict:
             is_on = False
             dev_count = 0
             delta_bytes = 0
+            active_ops = []
 
             seen_xnames = set()
             for oid in op_ids:
@@ -195,6 +215,7 @@ def _collect_live_metrics(cfgs_by_id: dict, users_list: list) -> dict:
                     if xs["online"]:
                         is_on = True
                         dev_count += xs["count"]
+                        if oid not in active_ops: active_ops.append(oid)
                     skey = f"xray:{uname}:{xname}"
                     prev_b = _LAST_SAMPLES.get(skey)
                     cur_b = xs["bytes"]
@@ -214,6 +235,7 @@ def _collect_live_metrics(cfgs_by_id: dict, users_list: list) -> dict:
                     if sc > 0:
                         is_on = True
                         dev_count += sc
+                        if oid not in active_ops: active_ops.append(oid)
 
             if seen_susers and ssh_conn_files:
                 for fname, cur_b in ssh_conn_files.items():
@@ -241,7 +263,8 @@ def _collect_live_metrics(cfgs_by_id: dict, users_list: list) -> dict:
             res[uname] = {
                 "online": is_on,
                 "active_devices": dev_count,
-                "traffic_gb": stored_gb
+                "traffic_gb": stored_gb,
+                "active_ops": active_ops
             }
     return res
 
@@ -278,10 +301,17 @@ def make_router(req_adm):
         cfgs_by_id = {x["id"]: x for x in cfgs if "id" in x}
         metrics = _collect_live_metrics(cfgs_by_id, raw_usrs)
         usrs = []
+        now_ts = int(time.time())
         for u in raw_usrs:
             m = metrics.get(u.get("name", ""), {})
+            d_left, init_d, exp_at, c_at, u_at = _calc_validity(u, now_ts)
+            if u.get("expires_at") is None or u.get("initial_days") is None:
+                u["expires_at"], u["initial_days"], u["created_at"], u["updated_at"] = exp_at, init_d, c_at, u_at
+                with db() as c_upd: c_upd.execute("REPLACE INTO uni_users VALUES (?,?)", (u["id"], json.dumps(u, ensure_ascii=False)))
+            u["days"], u["initial_days"], u["created_str"], u["updated_str"] = d_left, init_d, _fmt_dt(c_at), _fmt_dt(u_at)
             u["online"] = bool(m.get("online", False))
             u["active_devices"] = int(m.get("active_devices", 0))
+            u["active_ops"] = list(m.get("active_ops") or [])
             u["traffic_gb"] = float(m.get("traffic_gb", u.get("traffic_gb", 0.0)))
             usrs.append(u)
         cfgs.sort(key=lambda x: (x.get("country", ""), x.get("remark", "")))
@@ -338,17 +368,19 @@ def make_router(req_adm):
         with db() as c:
             old = c.execute("SELECT data FROM uni_users WHERE id=?", (uid,)).fetchone()
             prev = json.loads(old["data"]) if old else {}
+            now_ts = int(time.time())
+            new_days = int(d.get("days") if d.get("days") is not None else 30)
+            c_at = int(prev.get("created_at") or now_ts)
+            old_rem, old_init, old_exp, _, _ = _calc_validity(prev, now_ts) if prev else (new_days, new_days, now_ts + new_days * 86400, now_ts, now_ts)
+            exp_at = (now_ts + new_days * 86400) if (not prev or new_days != old_rem) else old_exp
+            init_d = (new_days if not prev else max(old_init, new_days)) if (not prev or new_days != old_rem) else old_init
             usr = {
-                "id": uid,
-                "name": str(d.get("name") or "").strip(),
+                "id": uid, "name": str(d.get("name") or "").strip(),
                 "password": str(d.get("password") or prev.get("password") or ""),
-                "phone": str(d.get("phone") or "").strip(),
-                "limit": int(d.get("limit") or 2),
-                "days": int(d.get("days") or 30),
-                "operators": list(d.get("operators") or []),
-                "enabled": bool(prev.get("enabled", True)),
-                "traffic_gb": float(prev.get("traffic_gb", 0.0)),
-                "created_at": int(prev.get("created_at") or time.time()),
+                "phone": str(d.get("phone") or "").strip(), "limit": int(d.get("limit") or 2),
+                "days": new_days, "initial_days": init_d, "expires_at": exp_at,
+                "operators": list(d.get("operators") or []), "enabled": bool(prev.get("enabled", True)),
+                "traffic_gb": float(prev.get("traffic_gb", 0.0)), "created_at": c_at, "updated_at": now_ts,
             }
             c.execute("REPLACE INTO uni_users VALUES (?,?)", (uid, json.dumps(usr, ensure_ascii=False)))
         return {"ok": True}
@@ -427,7 +459,10 @@ def make_router(req_adm):
                 for row in c.execute("SELECT id, data FROM uni_users").fetchall():
                     u = json.loads(row["data"])
                     if target == "ALL" or u.get("id") == target:
-                        u["days"] = int(u.get("days") or 0) + bonus_days
+                        now_ts = int(time.time())
+                        d_left, init_d, exp_at, _, _ = _calc_validity(u, now_ts)
+                        u["expires_at"] = max(now_ts, exp_at) + (bonus_days * 86400)
+                        u["days"], u["initial_days"], u["updated_at"] = d_left + bonus_days, init_d + bonus_days, now_ts
                         c.execute("REPLACE INTO uni_users VALUES (?,?)", (row["id"], json.dumps(u, ensure_ascii=False)))
             if message:
                 payload = {"id": f"n_{int(time.time())}", "title": title, "message": message, "type": "bonus" if bonus_days > 0 else "info", "ts": int(time.time())}
@@ -474,7 +509,7 @@ def make_router(req_adm):
         m = _collect_live_metrics(cfgs, [usr]).get(uname, {})
         act_dev = max(1, int(m.get("active_devices", 1)))
         return {
-            "account": {"username": uname, "active_devices": act_dev, "max_devices": usr.get("limit", 2), "days_left": usr.get("days", 30)},
+            "account": {"username": uname, "active_devices": act_dev, "max_devices": usr.get("limit", 2), "days_left": _calc_validity(usr)[0]},
             "profile": item
         }
 
@@ -534,7 +569,7 @@ def make_router(req_adm):
             n_ind = c.execute("SELECT data FROM uni_notifs WHERE target=?", (usr.get("id", ""),)).fetchone()
             n_all = c.execute("SELECT data FROM uni_notifs WHERE target='ALL'").fetchone()
         notif = json.loads(n_ind["data"]) if n_ind else (json.loads(n_all["data"]) if n_all else None)
-        d_left = int(usr.get("days") or 0)
+        d_left = _calc_validity(usr)[0]
         if not notif and 0 < d_left <= 3:
             notif = {"id": f"exp_{uname}_{d_left}", "title": "⚠️ Abonament aproape expirat", "message": f"Salut {uname}, abonamentul tău expiră în {d_left} zile!", "type": "warning"}
         dev_id = str(d.get("device_id") or _client_ip(req)).strip()

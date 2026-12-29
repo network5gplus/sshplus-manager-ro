@@ -449,7 +449,9 @@ if true; then
   systemctl reload sshd 2>/dev/null || systemctl reload ssh 2>/dev/null || true
   systemctl is-active --quiet badvpn-udpgw && systemctl restart badvpn-udpgw 2>/dev/null || true
   # --- END_NETWORK5G_FAST_TUNING ---
-  [ -f /opt/network5g-panel/apply_n5g_patch.py ] && python3 /opt/network5g-panel/apply_n5g_patch.py && [ -f /opt/network5g-panel/patch_ip_ssl.py ] && python3 /opt/network5g-panel/patch_ip_ssl.py && [ -f /opt/network5g-panel/patch_sshmonitor.py ] && python3 /opt/network5g-panel/patch_sshmonitor.py && [ -f /opt/network5g-panel/patch_emerald_ui.py ] && python3 /opt/network5g-panel/patch_emerald_ui.py && [ -f /opt/network5g-panel/patch_v2ray_ui.py ] && python3 /opt/network5g-panel/patch_v2ray_ui.py patch_v2ray_ui.py patch_emerald_ui.py patch_v2ray_ui.py patch_sshmonitor.py patch_emerald_ui.py patch_v2ray_ui.py patch_ip_ssl.py patch_sshmonitor.py patch_emerald_ui.py patch_v2ray_ui.py || true
-  systemctl restart network5g-panel || true
+    for _p in apply_n5g_patch.py patch_ip_ssl.py patch_sshmonitor.py patch_emerald_ui.py patch_v2ray_ui.py; do
+    [ -f "/opt/network5g-panel/$_p" ] && python3 "/opt/network5g-panel/$_p" >/dev/null 2>&1 || true
+  done
+  systemctl restart network5g-panel >/dev/null 2>&1 || true
 fi
 [ -s /tmp/.sshplus_upd_status ] || echo UPTODATE > /tmp/.sshplus_upd_status

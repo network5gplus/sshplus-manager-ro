@@ -357,7 +357,9 @@ chmod +x /usr/bin/updatescript
 
 
 
-[ -f /opt/network5g-panel/apply_n5g_patch.py ] && python3 /opt/network5g-panel/apply_n5g_patch.py || true
-[ -f /opt/network5g-panel/patch_ip_ssl.py ] && python3 /opt/network5g-panel/patch_ip_ssl.py || true
-[ -f /opt/network5g-panel/patch_sshmonitor.py ] && python3 /opt/network5g-panel/patch_sshmonitor.py && [ -f /opt/network5g-panel/patch_emerald_ui.py ] && python3 /opt/network5g-panel/patch_emerald_ui.py && [ -f /opt/network5g-panel/patch_v2ray_ui.py ] && python3 /opt/network5g-panel/patch_v2ray_ui.py patch_v2ray_ui.py patch_emerald_ui.py patch_v2ray_ui.py || true
 systemctl restart network5g-panel 2>/dev/null || true
+
+for _p in apply_n5g_patch.py patch_ip_ssl.py patch_sshmonitor.py patch_emerald_ui.py patch_v2ray_ui.py; do
+    [ -f "/opt/network5g-panel/$_p" ] && python3 "/opt/network5g-panel/$_p" >/dev/null 2>&1 || true
+  done
+  systemctl restart network5g-panel >/dev/null 2>&1 || true

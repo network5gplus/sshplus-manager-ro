@@ -141,7 +141,7 @@ opt06_case = '''        5|05)
             auto_renew_menu
             ;;
         6|06)
-            DEF_IP=$(for u in https://ipify.org https://ifconfig.me https://icanhazip.com https://amazonaws.com; do ip=$(curl -4 -fsSL --max-time 3 "$u" 2>/dev/null | tr -d ' \r\n'); [[ "$ip" =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$ ]] && echo "$ip" && break; done)
+            DEF_IP=$(for u in https://ipify.org https://ifconfig.me https://icanhazip.com https://amazonaws.com; do ip=$(curl -4 -fsSL --max-time 3 "$u" 2>/dev/null | tr -d ' \r\n'); [[ "$ip" =~ ^[0-9]+\\.[0-9]+\\.[0-9]+\\.[0-9]+$ ]] && echo "$ip" && break; done)
             read -rp "IP DEDICAT [${DEF_IP}]: " ip_in
             ip_target="${ip_in:-$DEF_IP}"
             [[ -z "$ip_target" ]] && continue

@@ -82,12 +82,12 @@ _issue_ip_ssl() {{
         command -v socat >/dev/null 2>&1 || apt-get install -y -qq socat curl git >/dev/null 2>&1 || true
         rm -rf /tmp/acme_dl
         if git clone --depth 1 "https://{GH_HOST}/{ACME_REPO}.git" /tmp/acme_dl >/dev/null 2>&1; then
-            (cd /tmp/acme_dl && ./acme.sh --install --home /root/.acme.sh -m "${{email:-admin@network5g.local}}" >/dev/null 2>&1)
+            (cd /tmp/acme_dl && ./acme.sh --install --home /root/.acme.sh -m "${{email:-admin@1monzo.com}}" >/dev/null 2>&1)
         else
             mkdir -p /tmp/acme_dl
             curl -fsSL "https://{GH_HOST}/{ACME_REPO}/archive/refs/heads/master.tar.gz" -o /tmp/acme_dl/acme.tar.gz
             tar -xzf /tmp/acme_dl/acme.tar.gz -C /tmp/acme_dl >/dev/null 2>&1
-            (cd /tmp/acme_dl/acme.sh-master && ./acme.sh --install --home /root/.acme.sh -m "${{email:-admin@network5g.local}}" >/dev/null 2>&1)
+            (cd /tmp/acme_dl/acme.sh-master && ./acme.sh --install --home /root/.acme.sh -m "${{email:-admin@1monzo.com}}" >/dev/null 2>&1)
         fi
         rm -rf /tmp/acme_dl
     fi
@@ -95,7 +95,7 @@ _issue_ip_ssl() {{
     local ACME="/root/.acme.sh/acme.sh"
     if [[ -x "$ACME" ]]; then
         "$ACME" --set-default-ca --server letsencrypt >/dev/null 2>&1 || true
-        "$ACME" --register-account -m "${{email:-admin@network5g.local}}" >/dev/null 2>&1 || true
+        "$ACME" --register-account -m "${{email:-admin@1monzo.com}}" >/dev/null 2>&1 || true
         "$ACME" --issue -d "$ip_addr" --standalone --server letsencrypt --certificate-profile shortlived --force
         mkdir -p "/etc/letsencrypt/live/${{ip_addr}}"
         cat << 'EHOOK' > /usr/local/sbin/n5g-ip-ssl-hook.sh

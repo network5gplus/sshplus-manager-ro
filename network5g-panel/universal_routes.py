@@ -471,6 +471,160 @@ def make_router(req_adm):
                 c.execute("DELETE FROM uni_notifs WHERE target=?", (target,))
         return {"ok": True}
 
+
+    def _load_exp_cfg():
+        ef = BASE / "expiry_settings.json"
+        cfg = json.loads(ef.read_text(encoding="utf-8")) if ef.exists() else {}
+        if not cfg.get("webhook_secret"):
+            cfg["webhook_secret"] = secrets.token_hex(12)
+            ef.write_text(json.dumps(cfg, ensure_ascii=False, indent=2), encoding="utf-8")
+        return {
+            "enabled": bool(cfg.get("enabled", False)),
+            "pay_mode": str(cfg.get("pay_mode") or "both").strip(),
+            "amount": max(1, int(cfg.get("amount") or 1)),
+            "unit": "hours" if str(cfg.get("unit")) == "hours" else "days",
+            "pay_days": max(1, int(cfg.get("pay_days") or 30)),
+            "pay_amount": str(cfg.get("pay_amount") or "50 RON").strip(),
+            "pay_prefix": str(cfg.get("pay_prefix") if "pay_prefix" in cfg else "donatie").strip(),
+            "pay_link": str(cfg.get("pay_link") or "").strip(),
+            "qr_url": str(cfg.get("qr_url") or "").strip(),
+            "webhook_secret": str(cfg.get("webhook_secret") or "").strip(),
+            "warn_title": str(cfg.get("warn_title") or "⚠️ Abonament aproape expirat").strip(),
+            "warn_msg": str(cfg.get("warn_msg") or "Salut {user}, abonamentul tău expiră în {timp}! Tarif: {suma} ({zile} zile). Detalii plată: {cod}").strip(),
+            "expired_msg": str(cfg.get("expired_msg") or "Abonamentul tău a expirat! Contactează administratorul sau reînnoiește:").strip()
+        }
+
+    def _add_paid_days_to_user(u: dict, add_days: int) -> dict:
+        now_ts = int(time.time())
+        d_left, init_d, exp_at, c_at, _ = _calc_validity(u, now_ts)
+        base_exp = max(now_ts, exp_at)
+        new_exp = base_exp + (add_days * 86400)
+        new_d_left = max(1, (new_exp - now_ts + 86399) // 86400)
+        u["expires_at"] = new_exp
+        u["days"] = new_d_left
+        u["initial_days"] = max(init_d, new_d_left)
+        u["enabled"] = True
+        u["updated_at"] = now_ts
+        return u
+
+    @r.get("/api/expiry-settings", dependencies=[Depends(check_auth)])
+    def get_expiry_settings():
+        return _load_exp_cfg()
+
+    @r.post("/api/expiry-settings", dependencies=[Depends(check_auth)])
+    async def save_expiry_settings(req: Request):
+        d = await req.json()
+        cur = _load_exp_cfg()
+        if d.get("reset_all"):
+            data = {
+                "enabled": False,
+                "pay_mode": "both",
+                "amount": 1,
+                "unit": "days",
+                "pay_days": 30,
+                "pay_amount": "50 RON",
+                "pay_prefix": "donatie",
+                "pay_link": "",
+                "qr_url": "",
+                "webhook_secret": cur.get("webhook_secret") or secrets.token_hex(12),
+                "warn_title": "⚠️ Abonament aproape expirat",
+                "warn_msg": "Salut {user}, abonamentul tău expiră în {timp}! Tarif: {suma} ({zile} zile). Detalii plată: {cod}",
+                "expired_msg": "Abonamentul tău a expirat! Contactează administratorul sau reînnoiește:"
+            }
+        else:
+            data = {
+                "enabled": bool(d.get("enabled", False)),
+                "pay_mode": str(d.get("pay_mode") or "both").strip(),
+                "amount": max(1, int(d.get("amount") or 1)),
+                "unit": "hours" if str(d.get("unit")) == "hours" else "days",
+                "pay_days": max(1, int(d.get("pay_days") or 30)),
+                "pay_amount": str(d.get("pay_amount") or "50 RON").strip(),
+            "pay_prefix": str(d.get("pay_prefix") if "pay_prefix" in d else cur.get("pay_prefix") or "donatie").strip(),
+                "pay_link": str(d.get("pay_link") or "").strip(),
+                "qr_url": str(d.get("qr_url") if "qr_url" in d else cur.get("qr_url") or "").strip(),
+                "webhook_secret": cur.get("webhook_secret") or secrets.token_hex(12),
+                "warn_title": str(d.get("warn_title") or "⚠️ Abonament aproape expirat").strip(),
+                "warn_msg": str(d.get("warn_msg") or "").strip(),
+                "expired_msg": str(d.get("expired_msg") or "").strip()
+            }
+        (BASE / "expiry_settings.json").write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+        return {"ok": True}
+
+    @r.post("/api/expiry-settings/upload-qr", dependencies=[Depends(check_auth)])
+    async def upload_ropay_qr(file: UploadFile = File(...)):
+        ext = Path(file.filename or "ropay_qr.png").suffix.lower()
+        if ext not in (".png", ".jpg", ".jpeg", ".webp"):
+            ext = ".png"
+        fn = f"ropay_qr{ext}"
+        (LOGOS / fn).write_bytes(await file.read())
+        dom = get_domain()
+        qr_link = f"https://{dom}:2096/logos/{fn}"
+        cur = _load_exp_cfg()
+        cur["qr_url"] = qr_link
+        (BASE / "expiry_settings.json").write_text(json.dumps(cur, ensure_ascii=False, indent=2), encoding="utf-8")
+        return {"ok": True, "url": qr_link}
+
+    @r.post("/api/users/{uid}/confirm-payment", dependencies=[Depends(check_auth)])
+    async def confirm_user_payment(uid: str, req: Request):
+        d = await req.json()
+        cfg = _load_exp_cfg()
+        add_days = max(1, int(d.get("days") or cfg["pay_days"]))
+        with db() as c:
+            row = c.execute("SELECT data FROM uni_users WHERE id=?", (uid,)).fetchone()
+            if not row:
+                raise HTTPException(404, "Utilizator inexistent")
+            u = _add_paid_days_to_user(json.loads(row["data"]), add_days)
+            c.execute("REPLACE INTO uni_users VALUES (?,?)", (uid, json.dumps(u, ensure_ascii=False)))
+            c.execute("CREATE TABLE IF NOT EXISTS uni_notifs (target TEXT PRIMARY KEY, data TEXT)")
+            exp_str = _fmt_dt(int(u.get("expires_at") or time.time()))
+            pay_notif = {
+                "id": f"paid_{int(time.time())}",
+                "title": "✅ Reîncărcare Confirmată!",
+                "message": f"Salut {u.get('name', '')}, plata ta a fost confirmată!\nZile adăugate: +{add_days} zile\nValabilitate totală: {u['days']} zile\nExpiră la: {exp_str}",
+                "type": "bonus",
+                "ts": int(time.time())
+            }
+            c.execute("REPLACE INTO uni_notifs VALUES (?,?)", (uid, json.dumps(pay_notif, ensure_ascii=False)))
+        return {"ok": True, "days": u["days"], "name": u.get("name", ""), "expires_str": exp_str}
+
+    @r.post("/api/payment/webhook")
+    async def payment_webhook(req: Request):
+        d = await req.json()
+        cfg = _load_exp_cfg()
+        if str(d.get("secret") or "").strip() != cfg["webhook_secret"]:
+            raise HTTPException(403, "Cheie webhook invalidă")
+        raw_text = f"{d.get('username', '')} {d.get('text', '')} {d.get('details', '')}"
+        pfx = re.escape(cfg.get("pay_prefix") or "donatie")
+        m = re.search(rf"{pfx}[\s_-]+([A-Za-z0-9_.-]+)", raw_text, re.IGNORECASE)
+        target_user = (m.group(1) if m else str(d.get("username") or "")).strip()
+        if not target_user:
+            raise HTTPException(400, "Cod utilizator N5G-user negăsit")
+        add_days = max(1, int(d.get("days") or cfg["pay_days"]))
+        with db() as c:
+            rows = c.execute("SELECT id, data FROM uni_users").fetchall()
+            found = None
+            for row in rows:
+                u = json.loads(row["data"])
+                if u.get("name", "").lower() == target_user.lower():
+                    found = (row["id"], u)
+                    break
+            if not found:
+                raise HTTPException(404, f"Utilizator {target_user} negăsit")
+            uid, u = found
+            u = _add_paid_days_to_user(u, add_days)
+            c.execute("REPLACE INTO uni_users VALUES (?,?)", (uid, json.dumps(u, ensure_ascii=False)))
+            c.execute("CREATE TABLE IF NOT EXISTS uni_notifs (target TEXT PRIMARY KEY, data TEXT)")
+            exp_str = _fmt_dt(int(u.get("expires_at") or time.time()))
+            pay_notif = {
+                "id": f"paid_{int(time.time())}",
+                "title": "✅ Reîncărcare Confirmată!",
+                "message": f"Salut {u.get('name', '')}, plata ta a fost confirmată!\nZile adăugate: +{add_days} zile\nValabilitate totală: {u['days']} zile\nExpiră la: {exp_str}",
+                "type": "bonus",
+                "ts": int(time.time())
+            }
+            c.execute("REPLACE INTO uni_notifs VALUES (?,?)", (uid, json.dumps(pay_notif, ensure_ascii=False)))
+        return {"ok": True, "user": u["name"], "days_added": add_days, "new_days": u["days"], "expires_str": exp_str}
+
     @r.get("/api/v1/operators")
     def public_ops():
         with db() as c:
@@ -569,9 +723,58 @@ def make_router(req_adm):
             n_ind = c.execute("SELECT data FROM uni_notifs WHERE target=?", (usr.get("id", ""),)).fetchone()
             n_all = c.execute("SELECT data FROM uni_notifs WHERE target='ALL'").fetchone()
         notif = json.loads(n_ind["data"]) if n_ind else (json.loads(n_all["data"]) if n_all else None)
-        d_left = _calc_validity(usr)[0]
-        if not notif and 0 < d_left <= 3:
-            notif = {"id": f"exp_{uname}_{d_left}", "title": "⚠️ Abonament aproape expirat", "message": f"Salut {uname}, abonamentul tău expiră în {d_left} zile!", "type": "warning"}
+        if n_ind and notif:
+            with db() as c_del:
+                c_del.execute("DELETE FROM uni_notifs WHERE target=?", (usr.get("id", ""),))
+        now_ts = int(time.time())
+        d_left, _, exp_at, _, _ = _calc_validity(usr, now_ts)
+        rem_sec = max(0, int(exp_at - now_ts))
+        exp_cfg = _load_exp_cfg()
+        pay_mode = exp_cfg["pay_mode"]
+        pay_link = exp_cfg["pay_link"]
+        qr_url = exp_cfg["qr_url"]
+        pfx_val = exp_cfg["pay_prefix"]
+        pay_code = f"{pfx_val} {uname}" if pfx_val else uname
+        pay_days = exp_cfg["pay_days"]
+        pay_suma = exp_cfg["pay_amount"]
+
+        def _fmt_pay_text(tpl: str, timp_v: str = "") -> str:
+            t = (tpl.replace("{user}", uname)
+                    .replace("{timp}", timp_v)
+                    .replace("{cod}", pay_code)
+                    .replace("{zile}", str(pay_days))
+                    .replace("{suma}", pay_suma))
+            extras = []
+            if exp_cfg["enabled"]:
+                if pay_mode in ("qr", "link", "both") and pay_code not in t:
+                    extras.append(f"Detalii plată: {pay_code}")
+                if pay_mode in ("qr", "both") and qr_url and qr_url not in t:
+                    extras.append(f"Cod QR RoPay Salt Bank: {qr_url}")
+                if pay_mode in ("link", "both") and pay_link and pay_link not in t:
+                    extras.append(f"Link plată: {pay_link}")
+            return (t + ("\n" + "\n".join(extras) if extras else "")).strip()
+
+        if rem_sec <= 0 or d_left <= 0:
+            raise HTTPException(403, _fmt_pay_text(exp_cfg["expired_msg"]))
+
+        if not notif and exp_cfg["enabled"]:
+            amt = exp_cfg["amount"]
+            unit = exp_cfg["unit"]
+            thresh_sec = amt * 3600 if unit == "hours" else amt * 86400
+            if 0 < rem_sec <= thresh_sec:
+                if rem_sec < 86400:
+                    hrs_left = max(1, (rem_sec + 3599) // 3600)
+                    timp_str = f"{hrs_left} ore" if hrs_left > 1 else "1 oră"
+                    bucket = f"h{hrs_left}"
+                else:
+                    timp_str = f"{d_left} zile" if d_left > 1 else "1 zi"
+                    bucket = f"d{d_left}"
+                notif = {
+                    "id": f"exp_{uname}_{bucket}",
+                    "title": exp_cfg["warn_title"],
+                    "message": _fmt_pay_text(exp_cfg["warn_msg"], timp_str),
+                    "type": "warning"
+                }
         dev_id = str(d.get("device_id") or _client_ip(req)).strip()
         _touch_uni_device(uname, dev_id)
         m = _collect_live_metrics(cfgs, [usr]).get(uname, {})

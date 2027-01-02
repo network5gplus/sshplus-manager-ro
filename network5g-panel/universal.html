@@ -136,6 +136,8 @@ body {
 </style>
 
 
+
+
 <style id="n5g-table-enhancements">
 .n5g-dd-box{background:rgba(4,14,24,.6);border:1px solid rgba(0,229,255,.24);border-radius:8px;padding:4px 7px;min-width:155px;max-width:210px}
 .n5g-dd-head{display:flex;align-items:center;justify-content:space-between;gap:6px;cursor:pointer;user-select:none}
@@ -173,6 +175,10 @@ body {
   <section id="p-cfg" class="panel active">
     <div class="card">
       <input type="hidden" id="cId" />
+      <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:8px;padding:8px;background:#07131a;border:1px dashed #22d3ee;border-radius:10px">
+        <span style="font-size:12px;color:#8fb3a4">Ai un link V2Ray? Importă-l automat:</span>
+        <button type="button" class="sm" style="background:#0e7490;color:#fff;font-weight:700" onclick="importV2Clipboard()">📋 Import Config Clipboard</button>
+      </div>
       <div class="g2">
         <div><label>Remark (Nume Operator)</label><input id="cRem" placeholder="ALDITALK DE" /></div>
         <div><label>Cod Țară</label><input id="cCtry" placeholder="DE" /></div>
@@ -303,6 +309,83 @@ body {
       <div class="g2" style="margin-top:8px">
         <button type="button" class="btn" style="margin-top:0" onclick="sendNotif(false)">Trimite Notificare / Bonus</button>
         <button type="button" class="sm del" style="height:40px" onclick="sendNotif(true)">Șterge Notificarea Activă</button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:8px">
+        <div style="font-weight:700;color:#fbbf24">⏳ Avertizare Expirare &amp; Plată RoPay QR</div>
+        <label style="display:flex;align-items:center;gap:6px;margin:0;cursor:pointer;color:#10b981;font-weight:700">
+          <input type="checkbox" id="expEnabled" style="width:18px;height:18px;margin:0" onchange="toggleExpBox()" />
+          <span>Avertizare &amp; Plată Activă</span>
+        </label>
+      </div>
+      <div id="expFieldsBox">
+        <div class="g2">
+          <div>
+            <label>Cu cât timp înainte (număr)</label>
+            <input id="expAmt" type="number" value="1" min="1" />
+          </div>
+          <div>
+            <label>Unitate timp</label>
+            <select id="expUnit">
+              <option value="days">Zile înainte</option>
+              <option value="hours">Ore înainte</option>
+            </select>
+          </div>
+        </div>
+        <div class="g2">
+          <div>
+            <label>Zile adăugate la plată</label>
+            <input id="expPayDays" type="number" value="30" min="1" />
+          </div>
+          <div>
+            <label>Tarif abonament (afișat)</label>
+            <input id="expPaySuma" value="50 RON" />
+          </div>
+        </div>
+        <label>Alias / Prefix Detalii Plată (ex: donatie → va genera donatie-user)</label>
+        <input id="expPayPrefix" value="donatie" placeholder="ex: donatie" />
+        <label>Metodă de Plată afișată (alege din meniul flotant)</label>
+        <select id="expPayMode" onchange="togglePayInputs()">
+          <option value="both">📱 Cod QR RoPay Salt Bank + 🔗 Link Plată</option>
+          <option value="qr">📱 Doar Cod QR RoPay Salt Bank</option>
+          <option value="link">🔗 Doar Link Plată</option>
+          <option value="none">📝 Doar Mesaj Text (fără QR / Link)</option>
+        </select>
+        <div id="qrInputWrap" style="margin-top:6px">
+          <label>Cod QR RoPay Salt Bank (Încarcă poza QR)</label>
+          <div class="row" style="gap:6px">
+            <input id="expQrUrl" placeholder="URL poză QR RoPay" style="flex:1" />
+            <input type="file" id="qrFile" accept="image/*" style="display:none" onchange="uploadRoPayQr()" />
+            <button type="button" class="sm" onclick="qrFile.click()">Încarcă QR</button>
+            <button type="button" class="sm del" onclick="expQrUrl.value=''">Șterge QR</button>
+          </div>
+        </div>
+        <div id="linkInputWrap" style="margin-top:6px">
+          <label>Link Plată (ex: Revolut.me / Link bancar)</label>
+          <div class="row" style="gap:6px">
+            <input id="expLink" placeholder="https://..." style="flex:1" />
+            <button type="button" class="sm del" onclick="expLink.value=''">Șterge Link</button>
+          </div>
+        </div>
+        <label style="margin-top:6px">Titlu Fereastră Avertizare</label>
+        <input id="expWarnTitle" value="⚠️ Abonament aproape expirat" />
+        <label>Mesaj Înainte de Expirare ({user}, {timp}, {cod}, {zile}, {suma})</label>
+        <textarea id="expWarnMsg" rows="2">Salut {user}, abonamentul tău expiră în {timp}! Tarif: {suma} ({zile} zile). La detalii plată scrie obligatoriu: {cod}</textarea>
+        <label>Mesaj După Expirare (blochează accesul și apare la conectare)</label>
+        <textarea id="expAfterMsg" rows="2">Abonamentul tău a expirat! Tarif: {suma} ({zile} zile). La detalii plată scrie obligatoriu: {cod}</textarea>
+        <div style="margin-top:8px;padding:8px;background:#07131a;border:1px solid #1e3a4c;border-radius:8px">
+          <div style="font-size:11px;color:#8fb3a4;margin-bottom:6px;word-break:break-all">Webhook automat (MacroDroid): <code id="expWhUrl"></code></div>
+          <div class="row" style="gap:6px;flex-wrap:wrap">
+            <button type="button" class="sm" onclick="copyWhPart('url')">📋 Copiază URL</button>
+            <button type="button" class="sm" onclick="copyWhPart('sec')">🔑 Copiază Secret</button>
+            <button type="button" class="sm" onclick="copyWhPart('json')">📦 Copiază JSON Body</button>
+          </div>
+        </div>
+      </div>
+      <div class="g2" style="margin-top:8px">
+        <button type="button" class="btn" style="margin-top:0" onclick="saveExpCfg()">Salvează Setările</button>
+        <button type="button" class="sm del" style="height:40px" onclick="resetExpCfg()">Șterge Avertizările &amp; Link-urile</button>
       </div>
     </div>
     <div class="card tw"><table><thead><tr><th>Acțiuni</th><th>Enabled</th><th>Status</th><th>Client</th><th>Date Cont</th><th>Valabilitate</th><th>Operatori</th><th>Trafic</th><th>WA</th></tr></thead><tbody id="uBody"></tbody></table></div>
@@ -549,6 +632,26 @@ async function load() {
       if (ar) ar.textContent = window._n5gOpenDD[key] ? '▲' : '▼';
     }
   };
+  window._n5gOpenDD = window._n5gOpenDD || {};
+  window.toggleN5gDD = function(key) {
+    window._n5gOpenDD[key] = !window._n5gOpenDD[key];
+    const el = document.getElementById('dd_' + key);
+    if (el) {
+      el.classList.toggle('open', !!window._n5gOpenDD[key]);
+      const ar = el.querySelector('.n5g-dd-arrow');
+      if (ar) ar.textContent = window._n5gOpenDD[key] ? '▲' : '▼';
+    }
+  };
+  window._n5gOpenDD = window._n5gOpenDD || {};
+  window.toggleN5gDD = function(key) {
+    window._n5gOpenDD[key] = !window._n5gOpenDD[key];
+    const el = document.getElementById('dd_' + key);
+    if (el) {
+      el.classList.toggle('open', !!window._n5gOpenDD[key]);
+      const ar = el.querySelector('.n5g-dd-arrow');
+      if (ar) ar.textContent = window._n5gOpenDD[key] ? '▲' : '▼';
+    }
+  };
   uBody.innerHTML = ST.users.map(u => {
     const activeOps = u.active_ops || [];
     const userCfgs = (u.operators || []).map(id => ST.configs.find(c => c.id === id)).filter(Boolean);
@@ -600,6 +703,7 @@ async function load() {
         </div>
         <div class="n5g-dd-body" style="align-items:center">
           <button class="sm" style="width:100%" title="Editează" onclick="edUsr('${u.id}')">✎ Edit</button>
+          <button class="sm" style="width:100%;color:#fbbf24" title="Confirmă Plată & Adaugă Zile" onclick="confirmPayUsr('${u.id}','${u.name}')">💳+ Plată</button>
           <button class="sm" style="width:100%" title="Trimite notificare" onclick="selNotifUser('${u.id}','${u.name}')">🔔 Notif</button>
           <button class="sm del" style="width:100%" title="Șterge" onclick="rmUsr('${u.id}')">🗑 Șterge</button>
         </div>
@@ -646,6 +750,235 @@ async function sendNotif(clearOnly) {
   alert(clearOnly ? 'Notificare ștearsă!' : 'Notificare / Bonus trimis cu succes!');
   load();
 }
+
+function n5gCopyText(txt, msg) {
+  if (navigator.clipboard && window.isSecureContext) {
+    navigator.clipboard.writeText(txt).then(() => alert(msg)).catch(() => prompt('Copiază manual:', txt));
+  } else {
+    const ta = document.createElement('textarea');
+    ta.value = txt; document.body.appendChild(ta); ta.select();
+    document.execCommand('copy'); document.body.removeChild(ta);
+    alert(msg);
+  }
+}
+function copyWhPart(kind) {
+  if (kind === 'url') n5gCopyText(window._whUrl || '', 'URL Webhook copiat!');
+  else if (kind === 'sec') n5gCopyText(window._whSec || '', 'Cheia Secretă a fost copiată!');
+  else n5gCopyText(JSON.stringify({ secret: window._whSec || '', text: '{notification}' }, null, 2), 'JSON Body pentru MacroDroid copiat!');
+}
+
+function toggleExpBox() {
+  if (window.expFieldsBox && window.expEnabled) {
+    expFieldsBox.style.opacity = expEnabled.checked ? '1' : '0.45';
+  }
+}
+function togglePayInputs() {
+  if (!window.expPayMode) return;
+  const m = expPayMode.value;
+  if (window.qrInputWrap) qrInputWrap.style.display = (m === 'qr' || m === 'both') ? 'block' : 'none';
+  if (window.linkInputWrap) linkInputWrap.style.display = (m === 'link' || m === 'both') ? 'block' : 'none';
+}
+async function loadExpCfg() {
+  try {
+    const r = await fetch('/api/expiry-settings', { headers: H() });
+    if (!r.ok) return;
+    const d = await r.json();
+    if (window.expEnabled) expEnabled.checked = !!d.enabled;
+    if (window.expPayMode) expPayMode.value = d.pay_mode || 'both';
+    if (window.expAmt) expAmt.value = d.amount || 1;
+    if (window.expUnit) expUnit.value = d.unit || 'days';
+    if (window.expPayDays) expPayDays.value = d.pay_days || 30;
+    if (window.expPaySuma) expPaySuma.value = d.pay_amount || '50 RON';
+    if (window.expPayPrefix) expPayPrefix.value = (d.pay_prefix !== undefined) ? d.pay_prefix : 'donatie';
+    if (window.expQrUrl) expQrUrl.value = d.qr_url || '';
+    if (window.expLink) expLink.value = d.pay_link || '';
+    if (window.expWarnTitle) expWarnTitle.value = d.warn_title || '⚠️ Abonament aproape expirat';
+    if (window.expWarnMsg) expWarnMsg.value = d.warn_msg || '';
+    if (window.expAfterMsg) expAfterMsg.value = d.expired_msg || '';
+    window._whUrl = location.origin + '/api/payment/webhook';
+    window._whSec = d.webhook_secret || '';
+    if (window.expWhUrl) expWhUrl.textContent = window._whUrl + ' (secret: ' + window._whSec + ')';
+    toggleExpBox();
+    togglePayInputs();
+  } catch (e) {}
+}
+async function uploadRoPayQr() {
+  if (!qrFile.files || !qrFile.files[0]) return alert('Selectează mai întâi poza cu QR RoPay!');
+  const fd = new FormData();
+  fd.append('file', qrFile.files[0]);
+  const r = await fetch('/api/expiry-settings/upload-qr', { method: 'POST', headers: { 'Authorization': H().Authorization }, body: fd });
+  const d = await r.json();
+  if (d.ok) { expQrUrl.value = d.url; alert('Cod QR RoPay încărcat cu succes!'); }
+}
+async function confirmPayUsr(uid, uname) {
+  const pfx = (window.expPayPrefix && expPayPrefix.value.trim()) ? expPayPrefix.value.trim() + ' ' : '';
+  const z = prompt('Confirmare plată pentru ' + uname + ' (' + pfx + uname + '). Câte zile adaugi?', expPayDays.value || '30');
+  if (!z) return;
+  const r = await fetch('/api/users/' + uid + '/confirm-payment', {
+    method: 'POST', headers: H(), body: JSON.stringify({ days: +z })
+  });
+  const d = await r.json();
+  if (d.ok) { alert('Plată confirmată! ' + uname + ' are acum ' + d.days + ' zile active.'); load(); }
+}
+async function saveExpCfg() {
+  await fetch('/api/expiry-settings', {
+    method: 'POST', headers: H(),
+    body: JSON.stringify({
+      enabled: !!expEnabled.checked,
+      pay_mode: expPayMode.value,
+      amount: +expAmt.value || 1,
+      unit: expUnit.value,
+      pay_days: +expPayDays.value || 30,
+      pay_amount: expPaySuma.value.trim(),
+      pay_prefix: expPayPrefix.value.trim(),
+      qr_url: expQrUrl.value.trim(),
+      pay_link: expLink.value.trim(),
+      warn_title: expWarnTitle.value.trim(),
+      warn_msg: expWarnMsg.value.trim(),
+      expired_msg: expAfterMsg.value.trim()
+    })
+  });
+  alert(expEnabled.checked ? 'Setările au fost salvate și sistemul este ACTIV!' : 'Setările au fost salvate (sistemul este DEZACTIVAT).');
+}
+async function resetExpCfg() {
+  if (!confirm('Sigur vrei să dezactivezi avertizările și să ștergi link-urile/QR-ul?')) return;
+  await fetch('/api/expiry-settings', {
+    method: 'POST', headers: H(),
+    body: JSON.stringify({ reset_all: true })
+  });
+  await loadExpCfg();
+  alert('Avertizările au fost șterse și dezactivate!');
+}
+loadExpCfg();
+
+
+async function importV2Clipboard() {
+  let raw = '';
+  try {
+    if (navigator.clipboard && window.isSecureContext) {
+      raw = await navigator.clipboard.readText();
+    }
+  } catch (e) {}
+  if (!raw || !/^(vless|vmess|trojan|ss):\/\//i.test(raw.trim())) {
+    raw = prompt('Lipește link-ul V2Ray (vless://, vmess://, trojan://, ss://):', raw || '') || '';
+  }
+  raw = raw.trim();
+  if (!raw) return;
+
+  function setSel(el, val) {
+    if (!el || val === undefined || val === null) return;
+    const v = String(val);
+    for (let i = 0; i < el.options.length; i++) {
+      if (el.options[i].value.toLowerCase() === v.toLowerCase()) {
+        el.selectedIndex = i;
+        return;
+      }
+    }
+  }
+
+  try {
+    if (raw.toLowerCase().startsWith('vmess://')) {
+      const b64 = raw.slice(8).replace(/-/g, '+').replace(/_/g, '/');
+      const bin = atob(b64);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      const j = JSON.parse(new TextDecoder().decode(bytes));
+      setSel(cProto, 'VMess');
+      if (j.ps) cRem.value = j.ps;
+      cServerAddr.value = j.add || '';
+      cPort.value = j.port || 443;
+      cUuid.value = j.id || '';
+      cEnc.value = j.scy || 'auto';
+      setSel(cTr, j.net || 'ws');
+      cHostHeader.value = j.host || '';
+      cPath.value = j.path || '/';
+      const isTls = String(j.tls || '').toLowerCase() === 'tls';
+      cV2Tls.checked = isTls;
+      if (isTls) {
+        setSel(cSec, 'tls');
+        cSni.value = j.sni || j.host || '';
+        setSel(cFp, j.fp || '');
+        setSel(cAlpn, j.alpn || '');
+      }
+      syncFields();
+      alert('Configurație VMess importată! Verifică și apasă Salvează Configurația.');
+      return;
+    }
+
+    if (/^(vless|trojan):\/\//i.test(raw)) {
+      const isTrojan = raw.toLowerCase().startsWith('trojan://');
+      const u = new URL(raw);
+      const p = u.searchParams;
+      setSel(cProto, isTrojan ? 'Trojan' : 'VLESS');
+      const rem = decodeURIComponent((u.hash || '').replace(/^#/, ''));
+      if (rem) cRem.value = rem;
+      cServerAddr.value = u.hostname || '';
+      cPort.value = u.port || 443;
+      cUuid.value = decodeURIComponent(u.username || '');
+      if (!isTrojan) {
+        cEnc.value = p.get('encryption') || 'none';
+        setSel(cFlow, p.get('flow') || '');
+      }
+      const net = p.get('type') || 'tcp';
+      setSel(cTr, net);
+      cHostHeader.value = p.get('host') || '';
+      cPath.value = p.get('path') || p.get('serviceName') || '/';
+      const sec = (p.get('security') || '').toLowerCase();
+      const isTls = sec === 'tls' || sec === 'reality';
+      cV2Tls.checked = isTls;
+      if (isTls) {
+        setSel(cSec, sec);
+        cSni.value = p.get('sni') || p.get('peer') || p.get('host') || '';
+        setSel(cFp, p.get('fp') || '');
+        setSel(cAlpn, p.get('alpn') || '');
+        if (window.cInsec) cInsec.checked = (p.get('allowInsecure') === '1' || p.get('allowInsecure') === 'true');
+      }
+      syncFields();
+      alert('Configurație ' + (isTrojan ? 'Trojan' : 'VLESS') + ' importată! Verifică și apasă Salvează Configurația.');
+      return;
+    }
+
+    if (raw.toLowerCase().startsWith('ss://')) {
+      const hashIdx = raw.indexOf('#');
+      const rem = hashIdx >= 0 ? decodeURIComponent(raw.slice(hashIdx + 1)) : '';
+      let body = hashIdx >= 0 ? raw.slice(5, hashIdx) : raw.slice(5);
+      const qIdx = body.indexOf('?');
+      if (qIdx >= 0) body = body.slice(0, qIdx);
+      let method = '', pwd = '', host = '', port = 443;
+      if (body.includes('@')) {
+        const [cred, srv] = body.split('@');
+        const dec = cred.includes(':') ? cred : atob(cred.replace(/-/g, '+').replace(/_/g, '/'));
+        [method, pwd] = dec.split(':');
+        const lastColon = srv.lastIndexOf(':');
+        host = srv.slice(0, lastColon).replace(/^\[|\]$/g, '');
+        port = srv.slice(lastColon + 1);
+      } else {
+        const dec = atob(body.replace(/-/g, '+').replace(/_/g, '/'));
+        const atIdx = dec.lastIndexOf('@');
+        [method, pwd] = dec.slice(0, atIdx).split(':');
+        const srv = dec.slice(atIdx + 1);
+        const lastColon = srv.lastIndexOf(':');
+        host = srv.slice(0, lastColon);
+        port = srv.slice(lastColon + 1);
+      }
+      setSel(cProto, 'Shadowsocks');
+      if (rem) cRem.value = rem;
+      cServerAddr.value = host;
+      cPort.value = port || 443;
+      cEnc.value = method || 'aes-256-gcm';
+      cUuid.value = pwd || '';
+      cV2Tls.checked = false;
+      syncFields();
+      alert('Configurație Shadowsocks importată! Verifică și apasă Salvează Configurația.');
+      return;
+    }
+
+    alert('Format nerecunoscut! Folosește un link care începe cu vless://, vmess://, trojan:// sau ss://');
+  } catch (err) {
+    alert('Eroare la citirea link-ului V2Ray: ' + err.message);
+  }
+}
+
 syncFields(); load();
 </script>
 
